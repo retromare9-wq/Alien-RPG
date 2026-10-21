@@ -16,6 +16,16 @@ Im Ordner [`inspiration/`](inspiration/) liegt eine eigenständige App, die für
 
 Die Listen stehen in [`inspiration/js/listen.js`](inspiration/js/listen.js). Dort kannst du einfach Einträge ergänzen oder ändern oder neue Kategorien anhängen.
 
+## Orte mit dem Karten-Editor abgleichen
+
+Die Ortsliste lässt sich mit dem Karten-Editor im Projekt `apollo-terminal` abgleichen – über ein privates GitHub Gist (`oxi-neroponti-raumliste.json`):
+
+1. Auf GitHub einen Token (classic) mit nur dem Recht **gist** erstellen.
+2. In der App unter **⚙ Daten → Orte mit dem Karten-Editor abgleichen** eintragen und „Verbinden“ – die App legt das Gist mit ihrer Ortsliste an.
+3. Im Editor oben **RAUMLISTE ☁** öffnen und denselben Token eintragen.
+
+Änderungen werden nach wenigen Sekunden hochgeladen und spätestens nach 30 Sekunden (bzw. beim Öffnen der App) übernommen. Beim Zusammenführen gewinnt je Feld die neuere Änderung; gelöschte Orte werden ebenfalls übertragen. Die Logik steckt in `js/sync.js` (identisch in beiden Projekten).
+
 ## Lokal starten
 
 ```sh

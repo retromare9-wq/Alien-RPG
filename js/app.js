@@ -18,6 +18,7 @@ import {
 } from './places.js';
 import { xenosView, xenoView, xenoEditView, saveXenoForm, xenoAction, addXeno } from './xenoview.js';
 import { combatView, combatAction } from './combat.js';
+import { roomSync, syncSettingsHtml, syncAction } from './roomsync.js';
 
 const $main = document.getElementById('main');
 export const ui = loadUi();
@@ -575,6 +576,7 @@ function dataView() {
       </details>
       <p class="hint">Beim Import werden Einträge mit gleicher ID überschrieben, neue kommen dazu. Nichts wird gelöscht.</p>
     </div>
+    ${syncSettingsHtml()}
     <div class="card form-sec">
       <h3>Punkteprüfung</h3>
       <p class="hint">Zeigt auf dem Charakterbogen von PCs einen Hinweis, wenn zu wenige oder zu viele Punkte auf Attribute bzw. Skills verteilt sind. Nach Steigerungen durch Erfahrung am besten ausschalten.</p>
@@ -790,6 +792,7 @@ document.addEventListener('click', (e) => {
   if (el.tagName === 'INPUT') return; // Checkboxen/Dateien laufen über 'change'
   if (act.startsWith('xeno-') && xenoAction(act, el)) return;
   if (act.startsWith('cb-') && combatAction(act)) return;
+  if (act.startsWith('sync-')) { syncAction(act); return; }
 
   switch (act) {
     case 'filter':
@@ -997,6 +1000,7 @@ window.addEventListener('hashchange', () => {
 });
 
 render();
+roomSync.start();
 navigator.storage?.persist?.().catch(() => {});
 
 if ('serviceWorker' in navigator) {

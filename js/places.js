@@ -2,6 +2,7 @@
 // zeigt nur gefüllte Felder, Bearbeiten zeigt alle.
 import * as store from './store.js';
 import { esc, nl2br, section, toast, ui } from './app.js';
+import { syncStatusHtml } from './roomsync.js';
 
 const TEXT_FIELDS = [
   ['aesthetics', 'Allgemeine Ästhetik & Designprinzipien'],
@@ -54,6 +55,7 @@ export function locationsView() {
   }).join('');
   return `
     <input id="loc-search" type="search" placeholder="Orte durchsuchen …" autocomplete="off">
+    ${syncStatusHtml()}
     <div id="loc-list">${coreBlock}${body || '<p class="empty">Noch keine Orte.</p>'}</div>
     <a class="btn btn-primary wide" href="#/loc-edit/new">+ Neuer Ort</a>
     <p class="hint">☆/★ antippen = Kernort an/aus. O = Open (sonst Cluttered), T = Terminal.</p>`;

@@ -103,6 +103,7 @@ export const LOCATIONS_SEED = [
   "shafts": 0,
   "doors": 1,
   "core": false,
+  "linkId": "A7",
   "aesthetics": "Elfenbeinfarbene Wandkassetten, tabakbraune Sockel und schmale messingfarbene Zierleisten geben dem Raum die nüchterne Repräsentativität einer Konzernverwaltung. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern."
  },
  {
@@ -116,6 +117,7 @@ export const LOCATIONS_SEED = [
   "shafts": 0,
   "doors": 1,
   "core": false,
+  "linkId": "A8",
   "aesthetics": "Elfenbeinfarbene Wandkassetten, tabakbraune Sockel und schmale messingfarbene Zierleisten geben dem Raum die nüchterne Repräsentativität einer Konzernverwaltung. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern.",
   "smell": "Rückstände von Räucherstäbchen",
   "look": "Kinderbilder an der Wand, ein Foto mit Eshaba als junger Frau und ihrer Familie"
@@ -131,6 +133,7 @@ export const LOCATIONS_SEED = [
   "shafts": 1,
   "doors": 1,
   "core": false,
+  "linkId": "A9",
   "aesthetics": "Elfenbeinfarbene Wandkassetten, tabakbraune Sockel und schmale messingfarbene Zierleisten geben dem Raum die nüchterne Repräsentativität einer Konzernverwaltung. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern.",
   "smell": "Rückstände von teurem Parfüm",
   "look": "Pedantisch ordentlich",
@@ -148,6 +151,7 @@ export const LOCATIONS_SEED = [
   "shafts": 1,
   "doors": 1,
   "core": false,
+  "linkId": "A10",
   "aesthetics": "Elfenbeinfarbene Wandkassetten, tabakbraune Sockel und schmale messingfarbene Zierleisten geben dem Raum die nüchterne Repräsentativität einer Konzernverwaltung. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern."
  },
  {
@@ -1266,6 +1270,7 @@ export const LOCATIONS_SEED = [
   "shafts": 0,
   "doors": 1,
   "core": false,
+  "linkId": "Za1",
   "aesthetics": "Cremefarbene Wandkassetten, stumpf ziegelrote Einsatzfelder und braune Sockelleisten verleihen dem Raum den abgenutzten Siedlungscharakter des zivilen Bereichs. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern."
  },
  {
@@ -1279,6 +1284,7 @@ export const LOCATIONS_SEED = [
   "shafts": 0,
   "doors": 1,
   "core": false,
+  "linkId": "Za2",
   "aesthetics": "Cremefarbene Wandkassetten, stumpf ziegelrote Einsatzfelder und braune Sockelleisten verleihen dem Raum den abgenutzten Siedlungscharakter des zivilen Bereichs. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern."
  },
  {
@@ -1292,6 +1298,7 @@ export const LOCATIONS_SEED = [
   "shafts": 0,
   "doors": 1,
   "core": false,
+  "linkId": "Za3",
   "aesthetics": "Cremefarbene Wandkassetten, stumpf ziegelrote Einsatzfelder und braune Sockelleisten verleihen dem Raum den abgenutzten Siedlungscharakter des zivilen Bereichs. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern."
  },
  {
@@ -1305,6 +1312,7 @@ export const LOCATIONS_SEED = [
   "shafts": 0,
   "doors": 1,
   "core": false,
+  "linkId": "Za4",
   "aesthetics": "Cremefarbene Wandkassetten, stumpf ziegelrote Einsatzfelder und braune Sockelleisten verleihen dem Raum den abgenutzten Siedlungscharakter des zivilen Bereichs. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern."
  },
  {
@@ -1318,6 +1326,7 @@ export const LOCATIONS_SEED = [
   "shafts": 0,
   "doors": 1,
   "core": false,
+  "linkId": "Za5",
   "aesthetics": "Cremefarbene Wandkassetten, stumpf ziegelrote Einsatzfelder und braune Sockelleisten verleihen dem Raum den abgenutzten Siedlungscharakter des zivilen Bereichs. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern."
  },
  {
@@ -1331,6 +1340,7 @@ export const LOCATIONS_SEED = [
   "shafts": 0,
   "doors": 1,
   "core": false,
+  "linkId": "Za6",
   "aesthetics": "Cremefarbene Wandkassetten, stumpf ziegelrote Einsatzfelder und braune Sockelleisten verleihen dem Raum den abgenutzten Siedlungscharakter des zivilen Bereichs. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern."
  },
  {
@@ -1344,6 +1354,7 @@ export const LOCATIONS_SEED = [
   "shafts": 0,
   "doors": 1,
   "core": false,
+  "linkId": "Zb1",
   "aesthetics": "Cremefarbene Wandkassetten, stumpf ziegelrote Einsatzfelder und braune Sockelleisten verleihen dem Raum den abgenutzten Siedlungscharakter des zivilen Bereichs. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern."
  },
  {
@@ -1357,6 +1368,7 @@ export const LOCATIONS_SEED = [
   "shafts": 0,
   "doors": 1,
   "core": false,
+  "linkId": "Zb2",
   "aesthetics": "Cremefarbene Wandkassetten, stumpf ziegelrote Einsatzfelder und braune Sockelleisten verleihen dem Raum den abgenutzten Siedlungscharakter des zivilen Bereichs. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern."
  },
  {
@@ -1370,6 +1382,7 @@ export const LOCATIONS_SEED = [
   "shafts": 0,
   "doors": 1,
   "core": false,
+  "linkId": "Zb3",
   "aesthetics": "Cremefarbene Wandkassetten, stumpf ziegelrote Einsatzfelder und braune Sockelleisten verleihen dem Raum den abgenutzten Siedlungscharakter des zivilen Bereichs. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern."
  },
  {
@@ -1383,6 +1396,7 @@ export const LOCATIONS_SEED = [
   "shafts": 0,
   "doors": 1,
   "core": false,
+  "linkId": "Zb4",
   "aesthetics": "Cremefarbene Wandkassetten, stumpf ziegelrote Einsatzfelder und braune Sockelleisten verleihen dem Raum den abgenutzten Siedlungscharakter des zivilen Bereichs. Eine wandfeste Koje, ein schmaler Klapptisch und bündig eingelassene Schrankmodule bilden eine kompakte Wohneinheit mit gerundeten Kunststoffkanten. Eine warme Nischenleuchte und grobe, gedeckte Polsterstoffe setzen einen kleinen wohnlichen Akzent zwischen verschraubten Paneelen und gerippten Lüftungsgittern."
  },
  {
@@ -1396,6 +1410,7 @@ export const LOCATIONS_SEED = [
   "shafts": 1,
   "doors": 1,
   "core": false,
+  "linkId": "Zf1",
   "aesthetics": "Cremefarbene Wandkassetten, stumpf ziegelrote Einsatzfelder und braune Sockelleisten verleihen dem Raum den abgenutzten Siedlungscharakter des zivilen Bereichs. Verschraubte Schlafnischen, klappbare Trennwände und eine kompakte Essecke ordnen den knappen Wohnraum wie ein vorgefertigtes Siedlungsmodul. Bernsteinfarbene Leuchten, grobe Polsterstoffe und kleine Flächen aus Holzimitat mildern die sichtbaren Metallfugen, ohne den zweckmäßigen Stationsbau zu verdecken."
  },
  {
@@ -2402,7 +2417,7 @@ export const LOCATIONS_SEED = [
 ];
 
 // Version der mitgelieferten Raumliste. Steigt sie, ersetzt die App ihre alten Räume (siehe store.js).
-export const LOCATIONS_SEED_VERSION = 2;
+export const LOCATIONS_SEED_VERSION = 3;
 
 // Alle Orte der ersten Raumliste (Abteilung|Name), um eigene Orte davon zu unterscheiden.
 export const V1_SEED_KEYS = ["Krankenstation|Empfang/Rezeption","Krankenstation|Umkleide/Duschen (Personal)","Krankenstation|Pausenraum","Krankenstation|Chefarztbüro (Yuma Nakamura, jetzt Jiennis Zentrale und Quartier)","Krankenstation|Konferenzraum (Hauptquartier des Kults)","Krankenstation|Küche (Krankenstation)","Krankenstation|Kälteschlafraum (Dr. Eike Wilhelm)","Krankenstation|Medikamenten-/Materialraum","Krankenstation|Labor/Diagnostik","Krankenstation|Quarantäne-/Isolationsraum","Krankenstation|OP-Raum","Krankenstation|Behandlungsraum","Krankenstation (Level -1)|Krematorium","Krankenstation (Level -1)|Autopsieraum","Krankenstation (Level -1)|Leichenhalle","Forschung & Entwicklung – Eingangsbereich (Level 0)|Pausenraum","Forschung & Entwicklung – Eingangsbereich (Level 0)|Leitungsbüros (Dr. Pierce / Dr. Wilhelm)","Forschung & Entwicklung – Eingangsbereich (Level 0)|Büro","Forschung & Entwicklung – Eingangsbereich (Level 0)|Konferenzraum","Forschung & Entwicklung – Eingangsbereich (Level 0)|Archiv/Computerraum","Forschung & Entwicklung – Xenobiologie (Level 0)|Umkleiden/Duschen","Forschung & Entwicklung – Xenobiologie (Level 0)|Büro","Forschung & Entwicklung – Xenobiologie (Level 0)|Konferenzraum","Forschung & Entwicklung – Xenobiologie (Level 0)|Vivarium","Forschung & Entwicklung – Xenobiologie (Level 0)|Labore","Forschung & Entwicklung – Xenobiologie (Level 0)|Gewächshaus","Forschung & Entwicklung – Xenobiologie (Level 0)|Labore","Forschung & Entwicklung – Xenobiologie (Level 0)|Kühlraum/Materiallager","Forschung & Entwicklung – Xenobiologie (Level 0)|Quarantäne/Containment-Zelle (verbrannte Eier)","Forschung & Entwicklung – Oneirologie (Level 0)|Büro (Dr. Nathan Wojcik)","Forschung & Entwicklung – Oneirologie (Level 0)|Schlafräume","Forschung & Entwicklung – Oneirologie (Level 0)|Auswertungsraum / Datenarchiv","Zivile Räume (Level 0)|Wohnbereich: Einzelquartiere","Zivile Räume (Level 0)|Wohnbereich: Familien/Paare","Energieversorgung (Level -1)|Büro und Aufenthaltsraum","Energieversorgung (Level -1)|Materiallager","Energieversorgung (Level -1)|Notstrom/Generator","Energieversorgung (Level -1)|Verteilerraum","Energieversorgung (Level -1)|Stromspeicher","Energieversorgung (Level -1)|Reaktorkühlung und Kontrollraum","Energieversorgung (Level -1)|Reaktorraum und Kontrollraum","Zivile Räume (Level 0)|Kantine / Küche","Zivile Räume (Level 0)|Marshal-Büro","Zivile Räume (Level 0)|Quartier von Marshal John Hendricks","Zivile Räume (Level 0)|Empfangsraum und Büro der Stationsleitung (Hannah Osgood)","Zivile Räume (Level 0)|Geschäft (Einkaufsladen)","Zivile Räume (Level 0)|Poststelle","Zivile Räume (Level 0)|Kino","Zivile Räume (Level 0)|Arkadehalle","Zivile Räume (Level 0)|Bar „Jackie's Double Trouble“","Zivile Räume (Level 0)|Townhall","Zivile Räume (Level 0)|Bibliothek","Zivile Räume (Level 0)|Schule","Zivile Räume (Level 0)|(Private) Lagerräume","Zivile Räume (Level -1)|Hallenbad (ohne Wasser)","Zivile Räume (Level -1)|Umkleiden & Duschen","Zivile Räume (Level -1)|Sauna","Zivile Räume (Level -1)|Fitnessstudio","Zivile Räume (Level -1)|Lagerhalle (Küchen-/Kantinenmaterial, Nahrungsmittel)","Zivile Räume (Level -1)|Kühlhalle (Nahrungsmittel)","Zivile Räume (Level -1)|Hydroponischer Garten","Zivile Räume (Level 1)|Kuppelraum","Administration (Level 0)|Büros Zivile Angelegenheiten, Büro von Eshaba Amin","Administration (Level 0)|Archiv","Administration (Level 0)|Materiallager","Klimatologie (Level 0)|Büro","Klimatologie (Level 0)|Konferenzraum","Klimatologie (Level 0)|Atmosphärenlabor","Klimatologie (Level 0)|Wetterstation/Sensorraum","Klimatologie (Level 0)|Materiallager","Klimatologie (Level 0)|Computerraum","Klimatologie (Level 2)|Wetterstation (Außenposten)","Geologie (Level 0)|Büro und Konferenzraum","Geologie (Level 0)|Pausenraum","Geologie (Level 0)|Analyselabor","Geologie (Level 0)|Seismografie/Sensorraum","Geologie (Level 0)|Gesteins-/Probenlager","Geologie (Level 0)|Materiallager","Geologie (Level -1)|Seismografie und Geothermie inkl. Kontroll-/Lagerraum (Bohrloch)","Technik & Systeme – Eingangsbereich (Level 0)|Umkleiden/Duschen","Technik & Systeme – Eingangsbereich (Level 0)|Küche/Pausenraum","Technik & Systeme – Eingangsbereich (Level 0)|Materiallager","Technik & Systeme – Eingangsbereich (Level 0)|Büros","Technik & Systeme – Eingangsbereich (Level 0)|Büro","Technik & Systeme – Allgemeine Instandhaltung (Level -1)|Fahrzeughalle","Technik & Systeme – Allgemeine Instandhaltung (Level -1)|Treibstofflager","Technik & Systeme – Allgemeine Instandhaltung (Level -1)|Werkstätten","Technik & Systeme – Allgemeine Instandhaltung (Level -1)|Materiallager","Technik & Systeme – Allgemeine Instandhaltung (Level -1)|Büros und Aufenthaltsräume","Technik & Systeme – Allgemeine Instandhaltung (Level -1)|Chemikalienlager","Technik & Systeme – Luftversorgung (Level -1)|Luft-/Aschefilter","Technik & Systeme – Luftversorgung (Level -1)|Luftaufbereitung","Technik & Systeme – Luftversorgung (Level -1)|Luftdrucktanks","Technik & Systeme – Luftversorgung (Level -1)|Kontrollraum","Technik & Systeme – Wärmeversorgung (Level -1)|Geothermieanlage","Technik & Systeme – Wärmeversorgung (Level -1)|Heizzentrale","Technik & Systeme – Wärmeversorgung (Level -1)|Materiallager","Technik & Systeme – Wärmeversorgung (Level -1)|Kontrollraum","Technik & Systeme – Wasserversorgung (Level -1)|Kläranlage und Kontrollraum","Technik & Systeme – Wasserversorgung (Level -1)|Wasseraufbereitung und Kontrollraum","Technik & Systeme – Wasserversorgung (Level -1)|Wasserspeicher","Technik & Systeme – ComTech/IT (Level -1)|A.P.O.L.L.O Mainframe","Technik & Systeme – ComTech/IT (Level -1)|Server-/Speicherraum","Technik & Systeme – ComTech/IT (Level -1)|Büro und Kontrollraum","Technik & Systeme – ComTech/IT (Level -1)|Materiallager","Technik & Systeme – ComTech/IT (Level -1)|Relaistation / Kommunikationsinfrastruktur","Technik & Systeme – ComTech/IT (Level 1+2)|Kommunikationsinfrastruktur","Technik & Systeme – ComTech/IT (Level 3)|Tower / Flugkontrolle","Müllentsorgung (Level -1)|Müllverbrennungsanlage"];

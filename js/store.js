@@ -8,6 +8,7 @@ import {
   LOCATIONS_SEED, LOCATIONS_SEED_VERSION, V1_SEED_KEYS, V2_REPLACED,
 } from './data/locations.js';
 import { convertOld } from './data/location-migrate.js';
+import { touchFields } from './sync.js';
 import { XENO_TYPES, typeByKey } from './data/xenos.js';
 
 const KEY = 'alien-rpg-characters-v1';
@@ -185,9 +186,13 @@ export function blankLocation() {
   };
 }
 
-const withDefaults = (l) => ({ ...blankLocation(), ...(l.department !== undefined ? convertOld(l) : l), id: l.id || uid() });
+const withDefaults = (l) => (l.deleted ? { id: l.id, deleted: true, updatedAt: l.updatedAt || 0 } : withFields(l));
+const withFields = (l) => ({ ...blankLocation(), ...(l.department !== undefined ? convertOld(l) : l), id: l.id || uid() });
 
-export function locations() {
+// Sichtbare Orte (ohne gelöschte). Gelöschte bleiben intern für den Abgleich erhalten.
+export const locations = () => rawLocations().filter((l) => !l.deleted);
+
+function rawLocations() {
   if (!locCache) {
     let raw = null;
     try { raw = JSON.parse(localStorage.getItem(LOC_KEY) || 'null'); } catch { raw = null; }
@@ -208,10 +213,16 @@ const seedLocations = () => LOCATIONS_SEED.map(withDefaults);
 // Ebenen werden ersetzt. Level 0, eigene Orte, Sterne und Änderungen bleiben.
 function upgradeLocations(list) {
   const version = Number(localStorage.getItem(LOC_VERSION_KEY) || 1);
-  if (version >= 2) return list;
-  const replaced = new Set(V2_REPLACED);
-  const kept = list.filter((l) => !replaced.has(`${l.level}|${l.name}`));
-  return [...kept, ...seedLocations().filter((l) => l.level !== '0')];
+  if (version < 2) {
+    const replaced = new Set(V2_REPLACED);
+    list = [...list.filter((l) => !replaced.has(`${l.level}|${l.name}`)), ...seedLocations().filter((l) => l.level !== '0')];
+  }
+  if (version < 3) {
+    // Version 3: Quartiere ohne Raum-ID bekommen ihr Kopplungsfeld für den Karten-Editor.
+    const links = new Map(LOCATIONS_SEED.filter((l) => l.linkId).map((l) => [`${l.level}|${l.name}`, l.linkId]));
+    list.forEach((l) => { if (!l.deleted && !l.linkId && links.has(`${l.level}|${l.name}`)) l.linkId = links.get(`${l.level}|${l.name}`); });
+  }
+  return list;
 }
 
 // Erster Start mit dem neuen Schema: komplette Raumliste übernehmen. Gab es noch die
@@ -232,25 +243,44 @@ function persistLocations() {
 
 export const getLocation = (id) => locations().find((l) => l.id === id);
 
+const locListeners = [];
+// Wird nach jeder eigenen Änderung an den Orten aufgerufen (z. B. für den Abgleich).
+export const onLocationsChanged = (fn) => locListeners.push(fn);
+const locationsChanged = () => locListeners.forEach((fn) => fn());
+
 export function saveLocation(loc) {
-  const list = locations();
+  const list = rawLocations();
   const i = list.findIndex((l) => l.id === loc.id);
+  loc = touchFields(i >= 0 ? list[i] : null, loc);
   if (i >= 0) list[i] = loc;
   else list.push(loc);
   persistLocations();
+  locationsChanged();
   return loc;
 }
 
+// Für den Abgleich: alle Einträge inkl. gelöschter lesen bzw. komplett ersetzen.
+export const allLocationsRaw = () => rawLocations().map((l) => ({ ...l }));
+export function replaceLocationsRaw(list) {
+  locCache = list.map(withDefaults);
+  persistLocations();
+}
+
 export function updateLocation(id, fn) {
-  const l = getLocation(id);
-  if (!l) return null;
+  const old = getLocation(id);
+  if (!old) return null;
+  const l = structuredClone(old);
   fn(l);
   return saveLocation(l);
 }
 
 export function removeLocation(id) {
-  locCache = locations().filter((l) => l.id !== id);
+  const list = rawLocations();
+  const i = list.findIndex((l) => l.id === id);
+  if (i < 0) return;
+  list[i] = { id, deleted: true, updatedAt: Date.now() };
   persistLocations();
+  locationsChanged();
 }
 
 // ---------- Equipment ----------

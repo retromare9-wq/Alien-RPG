@@ -442,3 +442,10 @@ table.rt.sub { margin: 6px 0 0; font-size: .85rem; }
 .star-btn.small { width: 36px; height: 36px; font-size: 1.2rem; border-color: transparent; }
 .star-btn.small.on { border-color: transparent; }
 .badge-star { color: var(--stress); margin-right: 4px; }
+
+/* ---------- Abgleich Raumliste ---------- */
+.sync-status { margin: -4px 0 10px; font-size: .8rem; color: var(--muted); }
+.sync-ok { color: var(--accent); }
+.sync-error { color: var(--danger); }
+.sync-syncing { color: var(--stress); }
+code { font-family: var(--mono); background: var(--panel-2); padding: 0 4px; border-radius: 4px; }
