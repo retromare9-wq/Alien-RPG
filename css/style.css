@@ -415,3 +415,23 @@ table.rt.sub { margin: 6px 0 0; font-size: .85rem; }
 .cb-rolls { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 6px; margin-bottom: 8px; }
 .cb-rolls .top-roll { font-size: .8rem; }
 .cb-row .attack-bar .attack-table { margin-bottom: 8px; }
+
+/* ---------- Orte (Raumliste) ---------- */
+.loc-name small.loc-sub { display: block; color: var(--muted); font-size: .75rem; }
+.star { color: var(--stress); }
+.loc-head { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 6px; }
+.loc-title { flex: 1; min-width: 0; }
+.loc-title h2 { margin: 0; overflow-wrap: anywhere; }
+.loc-path { color: var(--muted); font-size: .8rem; }
+.star-btn { flex: none; width: 40px; height: 40px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--muted); font-size: 1.4rem; line-height: 1; cursor: pointer; }
+.star-btn.on { color: var(--stress); border-color: var(--stress); }
+.loc-facts { display: flex; flex-wrap: wrap; gap: 4px 6px; margin-bottom: 12px; font: 600 .78rem var(--mono); color: var(--muted); }
+.loc-facts span { padding: 2px 7px; border-radius: 6px; background: var(--panel-2); }
+.loc-facts b { color: var(--accent); }
+.loc-card { padding: 4px 14px; }
+.loc-card .loc-block { padding: 10px 0; border-top: 1px solid var(--line); }
+.loc-card .loc-block:first-child { border-top: 0; }
+.loc-block h4 { margin: 0 0 4px; color: var(--accent); }
+.loc-block p { margin: 0; }
+.loc-aesthetics p { color: var(--muted); font-size: .9rem; font-style: italic; }
+.loc-notes h4 { color: var(--stress); }

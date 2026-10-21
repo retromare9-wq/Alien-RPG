@@ -14,7 +14,7 @@ import {
   itemEditView, saveItemForm, resetItem, equipmentDatalists, fillWeapon, fillArmor, fillGear,
 } from './catalog.js';
 import {
-  locationsView, filterLocations, locationView, locationEditView, saveLocationForm, deleteLocation,
+  locationsView, filterLocations, locationView, locationEditView, saveLocationForm, deleteLocation, toggleCore,
 } from './places.js';
 import { xenosView, xenoView, xenoEditView, saveXenoForm, xenoAction, addXeno } from './xenoview.js';
 import { combatView, combatAction } from './combat.js';
@@ -811,6 +811,10 @@ document.addEventListener('click', (e) => {
     case 'eq-reset':
       resetItem(el.dataset.item);
       break;
+    case 'loc-star':
+      toggleCore(id);
+      render();
+      break;
     case 'loc-delete':
       deleteLocation(id);
       break;
@@ -932,7 +936,8 @@ document.addEventListener('submit', (e) => {
 // Auf/Zu-Zustand der Abschnitte merken (toggle-Events blubbern nicht, daher capture).
 document.addEventListener('toggle', (e) => {
   const key = e.target.dataset?.sec;
-  if (!key || searching) return;
+  // Während einer Suche klappt die Suche selbst Abschnitte auf/zu – das nicht merken.
+  if (!key || searching || document.activeElement?.type === 'search') return;
   ui.open[key] = e.target.open;
   saveUi();
 }, true);

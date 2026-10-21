@@ -4,7 +4,8 @@ import {
   deriveHealth, deriveResolve, deriveEncumbranceMax,
 } from './rules.js';
 import { CATALOG } from './data/equipment.js';
-import { LOCATIONS_SEED } from './data/locations.js';
+import { LOCATIONS_SEED, OLD_LEVEL0 } from './data/locations.js';
+import { convertOld, isOldLevel0 } from './data/location-migrate.js';
 import { XENO_TYPES, typeByKey } from './data/xenos.js';
 
 const KEY = 'alien-rpg-characters-v1';
@@ -169,30 +170,48 @@ export function sorted(list = all()) {
 
 // ---------- Locations ----------
 
-const LOC_KEY = 'alien-rpg-locations-v1';
+const LOC_KEY = 'alien-rpg-locations-v2';
+const LOC_KEY_V1 = 'alien-rpg-locations-v1'; // alte Liste, bleibt als Sicherung liegen
 let locCache = null;
 
 export function blankLocation() {
   return {
-    id: uid(), name: '', department: '', mapCode: '',
-    cluttered: false, terminal: false, camera: false,
-    look: '', smell: '', sound: '', finds: '', interaction: '', notes: '',
+    id: uid(), area: '', subarea: '', name: '', roomId: '', level: '0',
+    cluttered: true, terminal: false, shafts: 0, doors: 0, core: false,
+    aesthetics: '', smell: '', look: '', sound: '', investigate: '', interaction: '', items: '', notes: '',
   };
 }
+
+const withDefaults = (l) => ({ ...blankLocation(), ...(l.department !== undefined ? convertOld(l) : l), id: l.id || uid() });
 
 export function locations() {
   if (!locCache) {
     let raw = null;
     try { raw = JSON.parse(localStorage.getItem(LOC_KEY) || 'null'); } catch { raw = null; }
     if (Array.isArray(raw)) {
-      locCache = raw.map((l) => ({ ...blankLocation(), ...l }));
+      locCache = raw.map(withDefaults);
     } else {
-      // Erster Start: Ortsliste aus den Raumbeschreibungen übernehmen.
-      locCache = LOCATIONS_SEED.map((l) => ({ ...blankLocation(), ...l }));
+      locCache = initialLocations();
       persistLocations();
     }
   }
   return locCache;
+}
+
+// Erster Start mit dem neuen Schema: neue Raumliste übernehmen. Gab es schon die
+// alte Liste, bleiben deren Orte auf anderen Ebenen (inkl. eigener Änderungen) und
+// selbst angelegte Orte erhalten; Level 0 kommt aus der neuen Raumliste.
+function initialLocations() {
+  const seed = LOCATIONS_SEED.map(withDefaults);
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(LOC_KEY_V1) || 'null'); } catch { old = null; }
+  if (!Array.isArray(old)) return seed;
+  const oldLevel0 = new Set(OLD_LEVEL0);
+  const level0 = seed.filter((l) => l.level === '0');
+  const kept = old
+    .filter((o) => !isOldLevel0(o) || !oldLevel0.has(`${o.department}|${o.name}`))
+    .map((o) => ({ ...blankLocation(), ...convertOld(o) }));
+  return [...level0, ...kept];
 }
 
 function persistLocations() {
@@ -208,6 +227,13 @@ export function saveLocation(loc) {
   else list.push(loc);
   persistLocations();
   return loc;
+}
+
+export function updateLocation(id, fn) {
+  const l = getLocation(id);
+  if (!l) return null;
+  fn(l);
+  return saveLocation(l);
 }
 
 export function removeLocation(id) {
@@ -374,7 +400,7 @@ export function importJson(text) {
   if (!Array.isArray(list)) throw new Error('Keine Charakterliste in der Datei gefunden.');
   let locs = 0;
   if (Array.isArray(data.locations)) {
-    for (const l of data.locations) saveLocation({ ...blankLocation(), ...l });
+    for (const l of data.locations) saveLocation(withDefaults(l));
     locs = data.locations.length;
   }
   if (Array.isArray(data.xenos)) {
