@@ -16,9 +16,6 @@ export function splitDepartment(dept) {
   return { area, subarea: sub || mappedSub, level: m[2] ?? '0' };
 }
 
-// Alter Eintrag gehört zu Level 0 (wird durch die neue Raumliste ersetzt)?
-export const isOldLevel0 = (old) => splitDepartment(old.department).level === '0';
-
 export function convertOld(old) {
   const { area, subarea, level } = splitDepartment(old.department);
   return {

@@ -23,15 +23,20 @@ const natural = (a, b) => String(a).localeCompare(String(b), 'de', { numeric: tr
 const byRoom = (a, b) => (b.core - a.core) || natural(a.subarea, b.subarea) || natural(a.level, b.level)
   || (!a.roomId - !b.roomId) || natural(a.roomId, b.roomId) || natural(a.name, b.name);
 
+const starButton = (l, cls = '') => `<button class="star-btn ${cls} ${l.core ? 'on' : ''}" data-act="loc-star" data-id="${l.id}" aria-label="${l.core ? 'Kein Kernort mehr' : 'Als Kernort markieren'}">${l.core ? '★' : '☆'}</button>`;
+
 function row(l, { showArea = false } = {}) {
   const sub = [showArea ? areaOf(l) : '', l.subarea, levelLabel(l)].filter(Boolean).join(' · ');
   const text = TEXT_FIELDS.map(([k]) => l[k]).join(' ');
-  return `<a class="loc-row" href="#/loc/${l.id}">
-    <span class="loc-code">${esc(l.roomId) || '–'}</span>
-    <span class="loc-name">${l.core ? '<span class="star on">★</span> ' : ''}${esc(l.name || 'Ohne Namen')}${sub ? `<small class="loc-sub">${esc(sub)}</small>` : ''}</span>
-    <span class="loc-flags">${l.cluttered ? '' : '<i title="Open">O</i>'}${l.terminal ? '<i title="Terminal">T</i>' : ''}</span>
-    <span class="loc-search" hidden>${esc(`${l.area} ${l.subarea} ${text}`)}</span>
-  </a>`;
+  return `<div class="loc-row">
+    <a class="loc-link" href="#/loc/${l.id}">
+      <span class="loc-code">${esc(l.roomId) || '–'}</span>
+      <span class="loc-name">${esc(l.name || 'Ohne Namen')}${sub ? `<small class="loc-sub">${esc(sub)}</small>` : ''}</span>
+      <span class="loc-flags">${l.cluttered ? '' : '<i title="Open">O</i>'}${l.terminal ? '<i title="Terminal">T</i>' : ''}</span>
+      <span class="loc-search" hidden>${esc(`${l.area} ${l.subarea} ${text}`)}</span>
+    </a>
+    ${starButton(l, 'small')}
+  </div>`;
 }
 
 export function locationsView() {
@@ -43,13 +48,15 @@ export function locationsView() {
     : '';
   const body = areas.map((a) => {
     const rows = list.filter((l) => areaOf(l) === a).sort(byRoom);
-    return section(`loc-${a}`, esc(a), rows.map((l) => row(l)).join(''), { badge: rows.length });
+    const hasCore = rows.some((l) => l.core);
+    return section(`loc-${a}`, esc(a), rows.map((l) => row(l)).join(''),
+      { badge: `${hasCore ? '<span class="badge-star" title="Enthält Kernorte">★</span>' : ''}${rows.length}` });
   }).join('');
   return `
     <input id="loc-search" type="search" placeholder="Orte durchsuchen …" autocomplete="off">
     <div id="loc-list">${coreBlock}${body || '<p class="empty">Noch keine Orte.</p>'}</div>
     <a class="btn btn-primary wide" href="#/loc-edit/new">+ Neuer Ort</a>
-    <p class="hint">★ = Kernort, O = Open (sonst Cluttered), T = Terminal. Im Ort lässt sich der Stern direkt antippen.</p>`;
+    <p class="hint">☆/★ antippen = Kernort an/aus. O = Open (sonst Cluttered), T = Terminal.</p>`;
 }
 
 export function filterLocations(q) {
@@ -85,7 +92,7 @@ export function locationView(id) {
     </div>`).join('');
   return `
     <div class="loc-head">
-      <button class="star-btn ${l.core ? 'on' : ''}" data-act="loc-star" data-id="${l.id}" aria-label="${l.core ? 'Kein Kernort mehr' : 'Als Kernort markieren'}">${l.core ? '★' : '☆'}</button>
+      ${starButton(l)}
       <div class="loc-title">
         ${path ? `<div class="loc-path">${path}</div>` : ''}
         <h2>${esc(l.name || 'Ohne Namen')}</h2>

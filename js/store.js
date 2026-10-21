@@ -4,8 +4,10 @@ import {
   deriveHealth, deriveResolve, deriveEncumbranceMax,
 } from './rules.js';
 import { CATALOG } from './data/equipment.js';
-import { LOCATIONS_SEED, OLD_LEVEL0 } from './data/locations.js';
-import { convertOld, isOldLevel0 } from './data/location-migrate.js';
+import {
+  LOCATIONS_SEED, LOCATIONS_SEED_VERSION, V1_SEED_KEYS, V2_REPLACED,
+} from './data/locations.js';
+import { convertOld } from './data/location-migrate.js';
 import { XENO_TYPES, typeByKey } from './data/xenos.js';
 
 const KEY = 'alien-rpg-characters-v1';
@@ -172,6 +174,7 @@ export function sorted(list = all()) {
 
 const LOC_KEY = 'alien-rpg-locations-v2';
 const LOC_KEY_V1 = 'alien-rpg-locations-v1'; // alte Liste, bleibt als Sicherung liegen
+const LOC_VERSION_KEY = 'alien-rpg-locations-seed';
 let locCache = null;
 
 export function blankLocation() {
@@ -189,29 +192,38 @@ export function locations() {
     let raw = null;
     try { raw = JSON.parse(localStorage.getItem(LOC_KEY) || 'null'); } catch { raw = null; }
     if (Array.isArray(raw)) {
-      locCache = raw.map(withDefaults);
+      locCache = upgradeLocations(raw.map(withDefaults));
     } else {
       locCache = initialLocations();
-      persistLocations();
     }
+    persistLocations();
+    localStorage.setItem(LOC_VERSION_KEY, String(LOCATIONS_SEED_VERSION));
   }
   return locCache;
 }
 
-// Erster Start mit dem neuen Schema: neue Raumliste übernehmen. Gab es schon die
-// alte Liste, bleiben deren Orte auf anderen Ebenen (inkl. eigener Änderungen) und
-// selbst angelegte Orte erhalten; Level 0 kommt aus der neuen Raumliste.
+const seedLocations = () => LOCATIONS_SEED.map(withDefaults);
+
+// Neue Raumliste für Level -1 bis 3 (Version 2): die alten mitgelieferten Räume dieser
+// Ebenen werden ersetzt. Level 0, eigene Orte, Sterne und Änderungen bleiben.
+function upgradeLocations(list) {
+  const version = Number(localStorage.getItem(LOC_VERSION_KEY) || 1);
+  if (version >= 2) return list;
+  const replaced = new Set(V2_REPLACED);
+  const kept = list.filter((l) => !replaced.has(`${l.level}|${l.name}`));
+  return [...kept, ...seedLocations().filter((l) => l.level !== '0')];
+}
+
+// Erster Start mit dem neuen Schema: komplette Raumliste übernehmen. Gab es noch die
+// erste Ortsliste, bleiben dort selbst angelegte Orte erhalten.
 function initialLocations() {
-  const seed = LOCATIONS_SEED.map(withDefaults);
+  const seed = seedLocations();
   let old = null;
   try { old = JSON.parse(localStorage.getItem(LOC_KEY_V1) || 'null'); } catch { old = null; }
   if (!Array.isArray(old)) return seed;
-  const oldLevel0 = new Set(OLD_LEVEL0);
-  const level0 = seed.filter((l) => l.level === '0');
-  const kept = old
-    .filter((o) => !isOldLevel0(o) || !oldLevel0.has(`${o.department}|${o.name}`))
-    .map((o) => ({ ...blankLocation(), ...convertOld(o) }));
-  return [...level0, ...kept];
+  const known = new Set(V1_SEED_KEYS);
+  const own = old.filter((o) => !known.has(`${o.department}|${o.name}`)).map((o) => ({ ...blankLocation(), ...convertOld(o) }));
+  return [...seed, ...own];
 }
 
 function persistLocations() {
