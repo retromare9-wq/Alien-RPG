@@ -4,11 +4,12 @@ import {
   DERIVED, encumbrance, pointWarnings, strongestRolls,
   DEFAULT_ATTRIBUTE_POINTS, DEFAULT_SKILL_POINTS,
   resolveStressResponse, resolvePanic, STRESS_DURATION, PANIC_ENDS,
+  KEEPING_COOL, MESS_UP, PANIC_TABLE,
 } from './rules.js';
 import * as store from './store.js';
 import { NPC_FIELDS } from './store.js';
 import { openRoll, handleRollAction } from './roll.js';
-import { RULES } from './ruletext.js';
+import { RULES, CHARTS, SUCC, HUG } from './ruletext.js';
 import {
   equipmentView, filterEquipment, randomPick, openAssign, closePick, assignItem,
   itemEditView, saveItemForm, resetItem, equipmentDatalists, fillWeapon, fillArmor, fillGear,
@@ -272,11 +273,26 @@ function sheetView(id) {
       <div class="chips">${activeResponseChips(c)}</div>
     </div>`;
 
-  const respList = (group, list) => list.map((r) => `
-    <label class="check">
+  // Vollständige Tabellen: andauernde Responses zum Abhaken, sofortige als Info-Zeile.
+  const respCheck = (group, r, n) => `
+    <label class="check resp-row">
+      <span class="resp-n">${n}</span>
       <input type="checkbox" data-act="toggle-response" data-id="${id}" data-group="${group}" data-key="${r.key}" ${c[group][r.key] ? 'checked' : ''}>
-      <span><b>${r.label}</b>${r.effect ? `<small>${esc(r.effect)}</small>` : ''}</span>
-    </label>`).join('');
+      <span><b>${r.label}</b>${r.effect ? `<small>${esc(r.effect)}</small>` : ''}${r.duration ? `<small class="resp-dur">${esc(r.duration)}</small>` : ''}</span>
+    </label>`;
+  const respInfo = (r, n) => `
+    <div class="check resp-row resp-info">
+      <span class="resp-n">${n}</span>
+      <span class="resp-gap"></span>
+      <span><b>${r.label}</b><small>${esc(r.effect)}</small>${r.duration && r.duration !== '—' ? `<small class="resp-dur">${esc(r.duration)}</small>` : ''}</span>
+    </div>`;
+  const panicNum = (p) => (p.min < 0 ? '≤0' : p.max > 50 ? `${p.min}+` : p.min);
+  const stressTable = [
+    respInfo(KEEPING_COOL, '≤0'),
+    ...STRESS_RESPONSES.map((r) => respCheck('responses', r, r.result)),
+    respInfo({ ...MESS_UP, duration: 'Sofort' }, '7+'),
+  ].join('');
+  const panicTable = PANIC_TABLE.map((p) => (p.track ? respCheck('panic', p, panicNum(p)) : respInfo(p, panicNum(p)))).join('');
 
   const weaponCount = c.weapons.filter((w) => w.name.trim()).length;
   const gearHtml = `
@@ -308,7 +324,10 @@ function sheetView(id) {
     ${status}
     ${section('skills', 'Attributes & Skills', `${pointsHint(c)}<p class="hint">Tippe auf ein Attribute oder einen Skill, um zu würfeln.</p><div class="attrs">${attributesHtml(c)}</div>`, { open: true })}
     ${section('responses', 'Stress & Panic Responses',
-      `<h4>Stress Responses</h4>${respList('responses', STRESS_RESPONSES)}<h4>Panic Responses</h4>${respList('panic', PANIC_RESPONSES)}`,
+      `<h4>Stress Responses <small>D6 + Stress − Resolve</small></h4>
+      <p class="hint">Ausgelöst durch ${HUG} auf einem Stress Die. Bleiben, bis Stress abgebaut wird. Schon vorhanden: stattdessen Stress +1.</p>${stressTable}
+      <h4>Panic Responses <small>D6 + Stress − Resolve</small></h4>
+      <p class="hint">${esc(PANIC_ENDS)} Schon vorhanden: nächsthöhere Response.</p>${panicTable}`,
       { badge: activeCount || '' })}
     ${section('injuries', 'Critical Injuries & Mental Trauma',
       `<textarea class="inline" rows="4" data-inline="injuries" data-id="${id}" placeholder="Critical Injuries, Mental Trauma …">${esc(c.injuries)}</textarea>`)}
@@ -597,7 +616,18 @@ function rulesView() {
   return `
     <input id="rule-search" type="search" placeholder="Regeln durchsuchen …" autocomplete="off">
     <div id="rules">${cats}</div>
-    <p class="hint">Zusammenfassung der ALIEN RPG Evolved Edition. Im Zweifel gilt das Regelbuch.</p>`;
+    <p class="hint">${SUCC} = Success (6) · ${HUG} = Facehugger (1 auf einem Stress Die). Zusammenfassung der ALIEN RPG Evolved Edition mit Seitenangaben. Im Zweifel gilt das Regelbuch.</p>`;
+}
+
+function openChart(k) {
+  const ch = CHARTS[k];
+  const dlg = document.getElementById('pick-dialog');
+  if (!ch || !dlg) return;
+  dlg.innerHTML = `<div class="dlg">
+    <div class="dlg-head"><h3>${ch.title} <small class="pg">S. ${ch.page}</small></h3><button class="icon-btn" data-act="pick-close" aria-label="Schließen">✕</button></div>
+    <div class="fc">${ch.html}</div>
+  </div>`;
+  dlg.showModal();
 }
 
 let searching = false;
@@ -856,6 +886,9 @@ document.addEventListener('click', (e) => {
       break;
     case 'pick-close':
       closePick();
+      break;
+    case 'rule-chart':
+      openChart(el.dataset.chart);
       break;
     case 'eq-reset':
       resetItem(el.dataset.item);
