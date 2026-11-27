@@ -48,6 +48,8 @@ export function newCharacter(type = 'PC') {
     hasStress: type === 'PC',
     name: '',
     career: '',
+    age: '',
+    portrait: '',
     appearance: '',
     agenda: '',
     buddy: '',

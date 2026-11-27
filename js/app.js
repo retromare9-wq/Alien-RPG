@@ -10,6 +10,8 @@ import * as store from './store.js';
 import { NPC_FIELDS } from './store.js';
 import { openRoll, handleRollAction } from './roll.js';
 import { RULES, CHARTS, SUCC, HUG } from './ruletext.js';
+import { npcGenView, pickTemplate, randomTemplate, createFromForm } from './npcgen.js';
+import { timeView, endStretch, endShift, undoTime, resetTime } from './timeview.js';
 import {
   equipmentView, filterEquipment, randomPick, openAssign, closePick, assignItem,
   itemEditView, saveItemForm, resetItem, equipmentDatalists, fillWeapon, fillArmor, fillGear,
@@ -157,7 +159,8 @@ function listView() {
     <div class="new-row">
       <a class="btn btn-primary" href="#/new/PC">+ Neuer PC</a>
       <a class="btn" href="#/new/NPC">+ Neuer NPC</a>
-    </div>`;
+    </div>
+    <a class="btn wide gen-link" href="#/npc-gen">⚙ NPC-Generator (Vorlagen aus dem Regelbuch)</a>`;
 }
 
 function attributesHtml(c) {
@@ -193,7 +196,10 @@ function weaponsHtml(c) {
     const sk = skillByKey(w.skill);
     return `<div class="item">
       <div class="item-head"><b>${esc(w.name)}</b>
-        ${sk ? `<button class="btn btn-small" data-act="roll" data-id="${c.id}" data-attr="${sk.attr}" data-skill="${sk.key}" data-weapon="${idx}">🎲 ${sk.label}</button>` : ''}
+        <span class="item-btns">
+          ${sk ? `<button class="btn btn-small" data-act="roll" data-id="${c.id}" data-attr="${sk.attr}" data-skill="${sk.key}" data-weapon="${idx}">🎲 ${sk.label}</button>` : ''}
+          ${rmBtn(c, 'weapons', idx, w.name)}
+        </span>
       </div>
       <dl class="kv">
         <dt>Modifier</dt><dd>${w.modifier > 0 ? '+' : ''}${esc(w.modifier)}</dd>
@@ -206,20 +212,88 @@ function weaponsHtml(c) {
   }).join('');
 }
 
+// ✕-Knopf zum direkten Entfernen von Weapons, Gear und Armor auf dem Bogen.
+const rmBtn = (c, list, idx, name) => `<button class="rm-btn" data-act="rm-item" data-id="${c.id}" data-list="${list}" data-idx="${idx}" aria-label="${esc(name)} entfernen" title="Entfernen">✕</button>`;
+
 function gearListHtml(c) {
   const gear = c.gear.filter((g) => g.name.trim());
   return gear.length
-    ? `<ul class="gear">${gear.map((g) => `<li><span>${esc(g.name)}</span><small>${g.airPower ? `Air/Power ${esc(g.airPower)}` : ''}${g.weight ? ` · ${esc(g.weight)}` : ''}</small></li>`).join('')}</ul>`
+    ? `<ul class="gear">${gear.map((g) => `<li><span>${esc(g.name)}</span><span class="gear-right"><small>${g.airPower ? `Air/Power ${esc(g.airPower)}` : ''}${g.weight ? ` · ${esc(g.weight)}` : ''}</small>${rmBtn(c, 'gear', c.gear.indexOf(g), g.name)}</span></li>`).join('')}</ul>`
     : '<p class="hint">Kein Gear eingetragen.</p>';
 }
 
-const armorText = (c) => `${esc(c.armor.name) || '—'}${c.armor.level !== '' ? ` · Armor Level ${esc(c.armor.level)}` : ''}${c.armor.weight !== '' ? ` · Weight ${esc(c.armor.weight)}` : ''}`;
+const armorText = (c) => `${esc(c.armor.name) || '—'}${c.armor.level !== '' ? ` · Armor Level ${esc(c.armor.level)}` : ''}${c.armor.weight !== '' ? ` · Weight ${esc(c.armor.weight)}` : ''}${c.armor.name.trim() ? ` ${rmBtn(c, 'armor', 0, c.armor.name)}` : ''}`;
+
+function removeItem(id, list, idx) {
+  const c = store.get(id);
+  if (!c) return;
+  const name = list === 'armor' ? c.armor.name : c[list][idx]?.name;
+  if (!name || !confirm(`„${name}“ entfernen?`)) return;
+  store.update(id, (x) => {
+    if (list === 'armor') { x.armor = { name: '', level: '', weight: '' }; return; }
+    x[list].splice(idx, 1);
+    const min = list === 'weapons' ? store.WEAPON_ROWS : store.GEAR_ROWS;
+    while (x[list].length < min) x[list].push(list === 'weapons' ? store.blankWeapon() : store.blankGear());
+  });
+  toast(`${name} entfernt`);
+  render();
+}
+
+// ---------- Portrait ----------
+
+function portraitHtml(c) {
+  if (c.portrait) return `<button class="portrait" data-act="portrait-view" data-id="${c.id}" aria-label="Portrait anzeigen"><img src="${c.portrait}" alt=""></button>`;
+  return `<label class="portrait empty" title="Portrait hochladen"><span>📷<small>Bild</small></span><input type="file" accept="image/*" data-portrait="${c.id}" hidden></label>`;
+}
+
+// Bild verkleinern (max. 480 px) und als JPEG speichern, damit der Gerätespeicher reicht.
+async function setPortrait(id, file) {
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 480 / Math.max(bmp.width, bmp.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(bmp.width * scale);
+    canvas.height = Math.round(bmp.height * scale);
+    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
+    const data = canvas.toDataURL('image/jpeg', 0.82);
+    const before = store.get(id)?.portrait || '';
+    try {
+      store.update(id, (c) => { c.portrait = data; });
+    } catch {
+      store.get(id).portrait = before;
+      toast('Speicher voll – Bild konnte nicht gespeichert werden');
+      return;
+    }
+    if (document.getElementById('pick-dialog').open) closePick();
+    toast('Portrait gespeichert');
+    render();
+  } catch {
+    toast('Bild konnte nicht gelesen werden');
+  }
+}
+
+function openPortrait(id) {
+  const c = store.get(id);
+  if (!c?.portrait) return;
+  const dlg = document.getElementById('pick-dialog');
+  dlg.innerHTML = `<div class="dlg">
+    <div class="dlg-head"><h3>${esc(c.name || 'Portrait')}</h3><button class="icon-btn" data-act="pick-close" aria-label="Schließen">✕</button></div>
+    <img class="portrait-big" src="${c.portrait}" alt="">
+    <div class="form-actions">
+      <label class="btn">Neues Bild<input type="file" accept="image/*" data-portrait="${c.id}" hidden></label>
+      <button class="btn btn-danger" data-act="portrait-remove" data-id="${c.id}">Entfernen</button>
+    </div>
+  </div>`;
+  dlg.showModal();
+}
 
 function sheetHead(c) {
+  const sub = [c.career, c.age ? `Alter ${c.age}` : ''].filter(Boolean).map(esc).join(' · ');
   return `<div class="sheet-head">
-      <div>
+      ${portraitHtml(c)}
+      <div class="sheet-title">
         <h2>${esc(c.name || 'Ohne Namen')} ${typeBadge(c)}</h2>
-        <div class="li-sub">${esc(c.career || '')}</div>
+        <div class="li-sub">${sub}</div>
       </div>
       <a class="btn btn-small" href="#/edit/${c.id}">Bearbeiten</a>
     </div>`;
@@ -489,7 +563,11 @@ function editView(id, newType, draft = null) {
           </select>
         </label>
         ${text('name', 'Name', c.name, 'required')}
-        ${text('career', 'Career', c.career)}
+        <div class="field-row">
+          ${text('career', 'Career', c.career)}
+          ${text('age', 'Alter', c.age || '', 'inputmode="numeric"')}
+        </div>
+        ${c.portrait ? '<p class="hint">Das Portrait änderst du direkt auf dem Bogen (Bild antippen).</p>' : ''}
       </div>
       <p class="hint">Tipp: Namen von Weapons, Armor und Gear werden aus der Equipment-Liste vorgeschlagen; die Werte füllen sich dann automatisch.</p>`;
 
@@ -657,7 +735,7 @@ export function render() {
   const [view, arg] = parts;
   let html;
   let tab = 'list';
-  let title = 'Crew';
+  let title = 'Chars';
   let back = null;
 
   switch (view) {
@@ -673,6 +751,8 @@ export function render() {
     case 'xeno': html = xenoView(arg); tab = 'xenos'; title = 'Xeno'; back = '#/xenos'; break;
     case 'xeno-edit': html = xenoEditView(arg); tab = 'xenos'; title = 'Xeno bearbeiten'; back = `#/xeno/${arg}`; break;
     case 'combat': html = combatView(); tab = 'combat'; title = 'Combat'; break;
+    case 'time': html = timeView(); tab = 'time'; title = 'Zeit'; break;
+    case 'npc-gen': html = npcGenView(); title = 'NPC-Generator'; back = '#/'; break;
     case 'locations': html = locationsView(); tab = 'locations'; title = 'Orte'; break;
     case 'loc': html = locationView(arg); tab = 'locations'; title = 'Ort'; back = '#/locations'; break;
     case 'loc-edit': html = locationEditView(arg); tab = 'locations'; title = 'Ort bearbeiten'; back = arg === 'new' ? '#/locations' : `#/loc/${arg}`; break;
@@ -887,6 +967,26 @@ document.addEventListener('click', (e) => {
     case 'pick-close':
       closePick();
       break;
+    case 'rm-item':
+      removeItem(id, el.dataset.list, Number(el.dataset.idx));
+      break;
+    case 'portrait-view':
+      openPortrait(id);
+      break;
+    case 'portrait-remove':
+      if (confirm('Portrait entfernen?')) {
+        store.update(id, (c) => { c.portrait = ''; });
+        closePick();
+        render();
+      }
+      break;
+    case 'npc-random':
+      randomTemplate();
+      break;
+    case 'time-stretch': endStretch(); break;
+    case 'time-shift': endShift(); break;
+    case 'time-undo': undoTime(); break;
+    case 'time-reset': resetTime(); break;
     case 'rule-chart':
       openChart(el.dataset.chart);
       break;
@@ -942,6 +1042,10 @@ document.addEventListener('change', async (e) => {
   } else if (el.dataset.inline) {
     store.update(el.dataset.id, (c) => { c[el.dataset.inline] = el.value; });
     toast('Gespeichert');
+  } else if (el.dataset.portrait && el.files?.[0]) {
+    setPortrait(el.dataset.portrait, el.files[0]);
+  } else if (el.dataset.npcTemplate !== undefined) {
+    pickTemplate(el.value);
   } else if (el.dataset.act === 'import' && el.files?.[0]) {
     runImport(await el.files[0].text());
   }
@@ -1011,6 +1115,7 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'item-form') { e.preventDefault(); saveItemForm(e.target); return; }
   if (e.target.id === 'loc-form') { e.preventDefault(); saveLocationForm(e.target); return; }
   if (e.target.id === 'xeno-form') { e.preventDefault(); saveXenoForm(e.target); return; }
+  if (e.target.id === 'npc-gen') { e.preventDefault(); createFromForm(e.target); return; }
   if (e.target.id !== 'edit-form') return;
   e.preventDefault();
   const c = store.save(readForm(e.target));

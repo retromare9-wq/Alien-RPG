@@ -53,7 +53,7 @@ small { color: var(--muted); }
 
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(7, 1fr);
+  display: grid; grid-template-columns: repeat(8, 1fr);
   height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--panel); border-top: 1px solid var(--line);
@@ -495,3 +495,45 @@ table.rt-mod tr.neg td.n { color: #ff7a70; }
 .resp-gap { flex: none; width: 22px; }
 .resp-dur { color: var(--muted); font-style: italic; }
 h4 small { font-weight: 400; color: var(--muted); font-size: .75rem; margin-left: 4px; }
+
+/* ---------- Entfernen-Knöpfe ---------- */
+.item-btns { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.gear-right { display: inline-flex; align-items: center; gap: 8px; flex: none; text-align: right; }
+.rm-btn { flex: none; width: 28px; height: 28px; display: inline-grid; place-items: center; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--muted); font-size: .8rem; cursor: pointer; vertical-align: middle; }
+.rm-btn:active, .rm-btn:hover { color: var(--danger); border-color: var(--danger); }
+
+/* ---------- Portrait ---------- */
+.sheet-head .sheet-title { flex: 1; min-width: 0; }
+.portrait { flex: none; width: 76px; height: 76px; padding: 0; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: rgba(255, 255, 255, .03); cursor: pointer; }
+.portrait img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.portrait.empty { display: grid; place-items: center; border-style: dashed; color: var(--muted); font-size: 1.4rem; }
+.portrait.empty span { display: flex; flex-direction: column; align-items: center; line-height: 1.1; }
+.portrait.empty small { font-size: .68rem; }
+.portrait-big { display: block; width: 100%; max-height: 60dvh; object-fit: contain; border-radius: 12px; margin-bottom: 12px; }
+
+/* ---------- NPC-Generator ---------- */
+.gen-link { margin-top: 10px; }
+.gen-preview h3 { margin: 0 0 10px; }
+.gen-attrs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+.gen-attr { display: flex; flex-direction: column; align-items: center; padding: 6px 2px; border: 1px solid var(--line); border-radius: 10px; }
+.gen-attr span { font-size: .62rem; color: var(--muted); text-transform: uppercase; overflow-wrap: anywhere; text-align: center; }
+.gen-attr b { font: 700 1.2rem var(--mono); color: var(--accent); }
+
+/* ---------- Zeit ---------- */
+.time-main { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 8px; text-align: center; }
+.time-big { display: flex; flex-direction: column; }
+.time-big small { font-size: .7rem; color: var(--muted); text-transform: uppercase; }
+.time-big b { font: 700 1.9rem var(--mono); color: var(--accent); }
+.time-big b.time-total { font-size: 1.15rem; padding-top: 10px; color: var(--text); }
+.time-shift-head { display: flex; justify-content: space-between; gap: 8px; font-size: .9rem; margin-bottom: 8px; }
+.time-meter > div { background: var(--stress); }
+.time-end { font-size: 1.15rem; padding: 18px; margin: 4px 0 10px; }
+.time-flash { text-align: center; font: 700 1.2rem var(--mono); color: var(--stress); border-color: var(--stress); animation: flash 1.2s ease-out 2; }
+@keyframes flash { 0%, 100% { background: var(--panel); } 40% { background: rgba(244, 196, 48, .2); } }
+.time-remind ul, .time-log { margin: 0; padding-left: 18px; font-size: .9rem; }
+.time-log { list-style: none; padding: 0; }
+.time-log li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); }
+.time-log li small { color: var(--muted); font-family: var(--mono); }
+.time-log li.tl-shift { color: var(--stress); font-weight: 700; }
+.btn:disabled { opacity: .4; }
+.time-meter { height: 10px; border-radius: 5px; }
