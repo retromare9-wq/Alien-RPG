@@ -537,3 +537,7 @@ h4 small { font-weight: 400; color: var(--muted); font-size: .75rem; margin-left
 .time-log li.tl-shift { color: var(--stress); font-weight: 700; }
 .btn:disabled { opacity: .4; }
 .time-meter { height: 10px; border-radius: 5px; }
+.token-input { font-family: var(--mono); letter-spacing: .02em; }
+.token-replace { margin-top: 10px; }
+.token-replace summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 6px 0; }
+.sync-status a { color: var(--accent); white-space: nowrap; }
