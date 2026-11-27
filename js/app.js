@@ -13,6 +13,10 @@ import { RULES, CHARTS, SUCC, HUG } from './ruletext.js';
 import { npcGenView, pickTemplate, randomTemplate, createFromForm } from './npcgen.js';
 import { timeView, endStretch, endShift, undoTime, resetTime } from './timeview.js';
 import {
+  initVis, visReady, visView, addFiles, openVis, showFull, removeImage, renameImage, openPicker, pickPortrait,
+  portraitHtml, openPortrait, exportVisJson, importVisJson,
+} from './vis.js';
+import {
   equipmentView, filterEquipment, randomPick, openAssign, closePick, assignItem,
   itemEditView, saveItemForm, resetItem, equipmentDatalists, fillWeapon, fillArmor, fillGear,
 } from './catalog.js';
@@ -205,7 +209,10 @@ function weaponsHtml(c) {
         <dt>Modifier</dt><dd>${w.modifier > 0 ? '+' : ''}${esc(w.modifier)}</dd>
         <dt>Damage</dt><dd>${esc(w.damage) || '—'}</dd>
         <dt>Range</dt><dd>${esc(w.range) || '—'}</dd>
-        <dt>Ammo</dt><dd>${esc(w.ammo) || '—'}</dd>
+        <dt>Ammo</dt><dd>${/^\d+$/.test(String(w.ammo).trim()) ? `<span class="ammo-step">
+          <button class="btn-round small" data-act="ammo" data-id="${c.id}" data-idx="${idx}" data-d="-1" aria-label="Ammo −1">−</button>
+          <b>${esc(w.ammo)}</b>
+          <button class="btn-round small" data-act="ammo" data-id="${c.id}" data-idx="${idx}" data-d="1" aria-label="Ammo +1">+</button></span>` : esc(w.ammo) || '—'}</dd>
         <dt>Weight</dt><dd>${esc(w.weight) || '—'}</dd>
       </dl>
     </div>`;
@@ -237,54 +244,6 @@ function removeItem(id, list, idx) {
   });
   toast(`${name} entfernt`);
   render();
-}
-
-// ---------- Portrait ----------
-
-function portraitHtml(c) {
-  if (c.portrait) return `<button class="portrait" data-act="portrait-view" data-id="${c.id}" aria-label="Portrait anzeigen"><img src="${c.portrait}" alt=""></button>`;
-  return `<label class="portrait empty" title="Portrait hochladen"><span>📷<small>Bild</small></span><input type="file" accept="image/*" data-portrait="${c.id}" hidden></label>`;
-}
-
-// Bild verkleinern (max. 480 px) und als JPEG speichern, damit der Gerätespeicher reicht.
-async function setPortrait(id, file) {
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 480 / Math.max(bmp.width, bmp.height));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(bmp.width * scale);
-    canvas.height = Math.round(bmp.height * scale);
-    canvas.getContext('2d').drawImage(bmp, 0, 0, canvas.width, canvas.height);
-    const data = canvas.toDataURL('image/jpeg', 0.82);
-    const before = store.get(id)?.portrait || '';
-    try {
-      store.update(id, (c) => { c.portrait = data; });
-    } catch {
-      store.get(id).portrait = before;
-      toast('Speicher voll – Bild konnte nicht gespeichert werden');
-      return;
-    }
-    if (document.getElementById('pick-dialog').open) closePick();
-    toast('Portrait gespeichert');
-    render();
-  } catch {
-    toast('Bild konnte nicht gelesen werden');
-  }
-}
-
-function openPortrait(id) {
-  const c = store.get(id);
-  if (!c?.portrait) return;
-  const dlg = document.getElementById('pick-dialog');
-  dlg.innerHTML = `<div class="dlg">
-    <div class="dlg-head"><h3>${esc(c.name || 'Portrait')}</h3><button class="icon-btn" data-act="pick-close" aria-label="Schließen">✕</button></div>
-    <img class="portrait-big" src="${c.portrait}" alt="">
-    <div class="form-actions">
-      <label class="btn">Neues Bild<input type="file" accept="image/*" data-portrait="${c.id}" hidden></label>
-      <button class="btn btn-danger" data-act="portrait-remove" data-id="${c.id}">Entfernen</button>
-    </div>
-  </div>`;
-  dlg.showModal();
 }
 
 function sheetHead(c) {
@@ -752,6 +711,7 @@ export function render() {
     case 'xeno-edit': html = xenoEditView(arg); tab = 'xenos'; title = 'Xeno bearbeiten'; back = `#/xeno/${arg}`; break;
     case 'combat': html = combatView(); tab = 'combat'; title = 'Combat'; break;
     case 'time': html = timeView(); tab = 'time'; title = 'Zeit'; break;
+    case 'vis': html = visView(); tab = 'vis'; title = 'VIS'; break;
     case 'npc-gen': html = npcGenView(); title = 'NPC-Generator'; back = '#/'; break;
     case 'locations': html = locationsView(); tab = 'locations'; title = 'Orte'; break;
     case 'loc': html = locationView(arg); tab = 'locations'; title = 'Ort'; back = '#/locations'; break;
@@ -973,13 +933,38 @@ document.addEventListener('click', (e) => {
     case 'portrait-view':
       openPortrait(id);
       break;
-    case 'portrait-remove':
-      if (confirm('Portrait entfernen?')) {
-        store.update(id, (c) => { c.portrait = ''; });
-        closePick();
-        render();
-      }
+    case 'portrait-pick':
+      openPicker(id);
       break;
+    case 'vis-pick':
+      pickPortrait(id, el.dataset.img);
+      break;
+    case 'vis-unpick':
+      store.update(id, (c) => { c.portraitId = ''; c.portrait = ''; });
+      closePick();
+      render();
+      break;
+    case 'vis-open':
+      openVis(el.dataset.img);
+      break;
+    case 'vis-full':
+      showFull(el.dataset.img);
+      break;
+    case 'vis-delete':
+      removeImage(el.dataset.img);
+      break;
+    case 'vis-export':
+      exportVisJson().then((t) => download(`alien-rpg-bilder-${new Date().toISOString().slice(0, 10)}.json`, t));
+      break;
+    case 'ammo': {
+      const i = Number(el.dataset.idx);
+      store.update(id, (c) => {
+        const w = c.weapons[i];
+        if (w) w.ammo = String(Math.max(0, (parseInt(w.ammo, 10) || 0) + Number(el.dataset.d)));
+      });
+      render();
+      break;
+    }
     case 'npc-random':
       randomTemplate();
       break;
@@ -1042,8 +1027,20 @@ document.addEventListener('change', async (e) => {
   } else if (el.dataset.inline) {
     store.update(el.dataset.id, (c) => { c[el.dataset.inline] = el.value; });
     toast('Gespeichert');
-  } else if (el.dataset.portrait && el.files?.[0]) {
-    setPortrait(el.dataset.portrait, el.files[0]);
+  } else if (el.dataset.visUpload !== undefined && el.files?.length) {
+    const added = await addFiles(el.files);
+    if (el.dataset.visUpload && added[0]) pickPortrait(el.dataset.visUpload, added[0].id);
+    else render();
+  } else if (el.dataset.visName) {
+    renameImage(el.dataset.visName, el.value).then(render);
+  } else if (el.dataset.visImport !== undefined && el.files?.[0]) {
+    try {
+      const n = await importVisJson(await el.files[0].text());
+      toast(`${n} Bilder importiert`);
+      render();
+    } catch (err) {
+      alert(`Import fehlgeschlagen: ${err.message}`);
+    }
   } else if (el.dataset.npcTemplate !== undefined) {
     pickTemplate(el.value);
   } else if (el.dataset.act === 'import' && el.files?.[0]) {
@@ -1139,6 +1136,7 @@ window.addEventListener('hashchange', () => {
 
 render();
 roomSync.start();
+initVis().then(() => { if (/^#\/(vis|c\/)/.test(location.hash) && !document.getElementById('pick-dialog').open) render(); });
 navigator.storage?.persist?.().catch(() => {});
 
 if ('serviceWorker' in navigator) {

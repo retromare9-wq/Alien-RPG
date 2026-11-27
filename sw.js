@@ -1,6 +1,6 @@
 // Service Worker: App offline verfügbar machen.
 // Strategie: erst Netz (damit Updates sofort ankommen), bei Offline aus dem Cache.
-const CACHE = 'alien-crew-v13';
+const CACHE = 'alien-crew-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -18,6 +18,7 @@ const ASSETS = [
   './js/roomsync.js',
   './js/npcgen.js',
   './js/timeview.js',
+  './js/vis.js',
   './js/data/npc-templates.js',
   './js/data/xenos.js',
   './js/data/equipment.js',

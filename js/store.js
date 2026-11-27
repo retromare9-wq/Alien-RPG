@@ -50,6 +50,7 @@ export function newCharacter(type = 'PC') {
     career: '',
     age: '',
     portrait: '',
+    portraitId: '',
     appearance: '',
     agenda: '',
     buddy: '',

@@ -53,7 +53,7 @@ small { color: var(--muted); }
 
 .tabbar {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: repeat(8, 1fr);
+  display: grid; grid-template-columns: repeat(9, 1fr);
   height: calc(var(--tabbar-h) + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
   background: var(--panel); border-top: 1px solid var(--line);
@@ -541,3 +541,22 @@ h4 small { font-weight: 400; color: var(--muted); font-size: .75rem; margin-left
 .token-replace { margin-top: 10px; }
 .token-replace summary { cursor: pointer; color: var(--accent); font-weight: 600; padding: 6px 0; }
 .sync-status a { color: var(--accent); white-space: nowrap; }
+
+/* ---------- Tabbar-Kürzel ---------- */
+.tabbar a { font: 700 .66rem var(--mono); letter-spacing: .02em; }
+.tabbar a.tab-red { color: var(--danger); }
+.tabbar a.tab-red.active { color: var(--danger); box-shadow: inset 0 3px 0 var(--danger); }
+
+/* ---------- Ammo-Stepper ---------- */
+.ammo-step { display: inline-flex; align-items: center; gap: 10px; }
+.ammo-step b { min-width: 1.6em; text-align: center; font: 700 1.05rem var(--mono); color: var(--accent); }
+.ammo-step .btn-round.small { width: 32px; height: 32px; }
+
+/* ---------- VIS ---------- */
+.vis-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; margin: 12px 0; }
+.vis-thumb { display: flex; flex-direction: column; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--panel); color: var(--text); cursor: pointer; text-align: left; }
+.vis-thumb img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; background: #000; }
+.vis-thumb span { padding: 4px 6px; font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vis-thumb.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent); }
+.vis-grid-pick { max-height: 55dvh; overflow-y: auto; }
+.portrait-big:fullscreen { object-fit: contain; background: #000; max-height: none; border-radius: 0; }
