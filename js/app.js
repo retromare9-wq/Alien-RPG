@@ -1136,7 +1136,7 @@ window.addEventListener('hashchange', () => {
 
 render();
 roomSync.start();
-initVis().then(() => { if (/^#\/(vis|c\/)/.test(location.hash) && !document.getElementById('pick-dialog').open) render(); });
+initVis(() => { if (/^#\/(vis|c\/)/.test(location.hash) && !document.getElementById('pick-dialog').open) render(); });
 navigator.storage?.persist?.().catch(() => {});
 
 if ('serviceWorker' in navigator) {

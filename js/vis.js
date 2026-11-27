@@ -12,6 +12,35 @@ let db = null;
 let pool = []; // [{ id, name, createdAt }] neueste zuerst
 const urls = new Map(); // id → { full, thumb } (Object-URLs)
 let ready = false;
+const byId = (id) => pool.find((p) => p.id === id);
+
+// Mitgelieferte Startbilder: kommen einmalig in den Pool (gelöschte kommen nicht wieder).
+const SEED_KEY = 'alien-rpg-vis-seeded';
+const SEED = [
+  ['seed-01', 'img/vis/portrait-01.webp', 'Brille, blauer Overall'],
+  ['seed-02', 'img/vis/portrait-02.webp', 'Zöpfe, dunkelblauer Overall'],
+  ['seed-03', 'img/vis/portrait-03.webp', 'Anzug, W-Y-Anstecker'],
+  ['seed-04', 'img/vis/portrait-04.webp', 'Graues Haar, brauner Overall'],
+  ['seed-05', 'img/vis/portrait-05.webp', 'Rote Haare, W-Y-Overall TWEX9'],
+];
+
+async function seedPool(onChange) {
+  let done;
+  try { done = new Set(JSON.parse(localStorage.getItem(SEED_KEY) || '[]')); } catch { done = new Set(); }
+  for (const [id, file, name] of [...SEED].reverse()) { // rückwärts, damit Bild 1 vorne steht
+    if (done.has(id)) continue;
+    try {
+      if (!byId(id)) {
+        const res = await fetch(file);
+        if (!res.ok) continue;
+        await addBlobs([{ blob: await res.blob(), name, id }]);
+        onChange();
+      }
+      done.add(id);
+      localStorage.setItem(SEED_KEY, JSON.stringify([...done]));
+    } catch { /* offline: beim nächsten Start erneut */ }
+  }
+}
 
 function openDb() {
   if (db) return Promise.resolve(db);
@@ -42,10 +71,9 @@ export const visReady = () => ready;
 export const visPool = () => pool;
 export const fullUrl = (id) => urls.get(id)?.full || '';
 export const thumbUrl = (id) => urls.get(id)?.thumb || '';
-const byId = (id) => pool.find((p) => p.id === id);
 
 // Pool laden und alte Portraits (Bild direkt am Charakter) in den Pool übernehmen.
-export async function initVis() {
+export async function initVis(onChange = () => {}) {
   try {
     const recs = await tx('readonly', (s) => s.getAll());
     recs.forEach(remember);
@@ -56,10 +84,14 @@ export async function initVis() {
       const [img] = await addBlobs([{ blob, name: c.name || 'Portrait' }]);
       store.update(c.id, (x) => { x.portraitId = img.id; x.portrait = ''; });
     }
+    ready = true;
+    onChange();
+    await seedPool(onChange);
   } catch (err) {
     console.warn('VIS nicht verfügbar', err);
   }
   ready = true;
+  onChange();
 }
 
 async function scaled(blob, max, quality) {
@@ -75,9 +107,9 @@ async function scaled(blob, max, quality) {
 async function addBlobs(items) {
   navigator.storage?.persist?.();
   const added = [];
-  for (const { blob, name } of items) {
+  for (const { blob, name, id } of items) {
     const rec = {
-      id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+      id: id || Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
       name: String(name || 'Bild').replace(/\.[a-z0-9]+$/i, ''),
       createdAt: Date.now() + added.length,
       full: await scaled(blob, FULL_PX, 0.85),
