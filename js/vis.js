@@ -22,6 +22,11 @@ const SEED = [
   ['seed-03', 'img/vis/portrait-03.webp', 'Anzug, W-Y-Anstecker'],
   ['seed-04', 'img/vis/portrait-04.webp', 'Graues Haar, brauner Overall'],
   ['seed-05', 'img/vis/portrait-05.webp', 'Rote Haare, W-Y-Overall TWEX9'],
+  ['seed-06', 'img/vis/portrait-06.webp', 'Lila Haare, Nacken-Tattoo, weißer Overall'],
+  ['seed-07', 'img/vis/portrait-07.webp', 'Graue Locken, brauner W-Y-Overall'],
+  ['seed-08', 'img/vis/portrait-08.webp', 'Blonder Dutt, brauner W-Y-Overall'],
+  ['seed-09', 'img/vis/portrait-09.webp', 'Lange Haare, Bart, grauer Overall'],
+  ['seed-10', 'img/vis/portrait-10.webp', 'Strähnige Haare, blauer W-Y-Overall'],
 ];
 
 async function seedPool(onChange) {

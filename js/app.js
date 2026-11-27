@@ -725,6 +725,7 @@ export function render() {
   $back.hidden = !back;
   if (back) $back.href = back;
   document.querySelectorAll('.tabbar a').forEach((a) => a.classList.toggle('active', a.dataset.tab === tab));
+  document.querySelector('.tabbar a.active')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 }
 
 // ---------- Aktionen ----------
