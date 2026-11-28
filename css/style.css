@@ -651,3 +651,7 @@ h4 small { font-weight: 400; color: var(--muted); font-size: .75rem; margin-left
 .list-item .skull-btn { margin-right: 4px; }
 .list-item .skull-btn:last-child { margin-right: 12px; }
 .ov-head .skull-btn { margin-left: auto; }
+.status-grid .enc-cell.over { box-shadow: inset 0 0 0 1px var(--danger); background: #2a1210; }
+.status-grid .enc-cell.over .stepper-value { color: var(--danger); }
+.status-grid .enc-cell .enc-note { grid-column: 1 / -1; text-align: center; color: #ff7a70; font-size: .7rem; }
+.status-grid > .toggle:nth-child(odd):last-child { grid-column: 1 / -1; }

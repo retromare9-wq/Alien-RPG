@@ -115,6 +115,18 @@ function encHtml(c) {
   return `<span class="enc ${over ? 'over' : ''}">${cur} / ${esc(c.encumbrance.max) || '—'}${over ? ' · over-encumbered' : ''}</span>`;
 }
 
+// Gut sichtbare Encumbrance-Kachel für den Statusbereich.
+function encCell(c) {
+  const cur = encumbrance(c);
+  const max = Number(c.encumbrance.max) || 0;
+  const state = cur > max * 2 ? 'zu schwer (über STR × 4)' : cur > max ? 'over-encumbered: Stress +1 je Bewegung' : '';
+  return `<div class="stepper static enc-cell ${state ? 'over' : ''}" title="Max = Strength × 2">
+    <span class="stepper-label">Encumbrance</span>
+    <span class="stepper-value">${cur}<small>/${max}</small></span>
+    ${state ? `<small class="enc-note">${state}</small>` : ''}
+  </div>`;
+}
+
 function pointsHint(c) {
   const st = settings();
   if (c.type !== 'PC' || !st.checkPoints) return '';
@@ -390,6 +402,7 @@ function sheetView(id) {
         ${stepper(id, 'health', c.health.current, 'Health', `<small>/${c.health.max}</small>`)}
         ${stepper(id, 'radiation', c.radiation, 'Radiation')}
         <div class="stepper static"><span class="stepper-label">Resolve</span><span class="stepper-value">${c.resolve}</span></div>
+        ${encCell(c)}
         <button class="toggle ${c.fatigued ? 'on' : ''}" data-act="toggle-fatigued" data-id="${id}">Fatigued</button>
       </div>
       <div class="chips">${activeResponseChips(c)}</div>
@@ -529,6 +542,7 @@ function overviewView() {
       <div class="ov-facts">
         <span>Resolve <b>${c.resolve}</b></span>
         <span>Armor Level <b>${esc(c.armor.level) || '—'}</b></span>
+        <span>Encumbrance ${encHtml(c)}</span>
       </div>
       <div class="chips">${activeResponseChips(c)}${anyPanic ? `<button class="chip chip-btn" data-act="end-panic" data-id="${c.id}">Panic beenden</button>` : ''}</div>
     </div>`;
