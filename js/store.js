@@ -49,6 +49,7 @@ export function newCharacter(type = 'PC') {
     name: '',
     career: '',
     age: '',
+    category: '',
     portrait: '',
     portraitId: '',
     appearance: '',

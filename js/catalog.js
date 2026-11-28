@@ -22,6 +22,23 @@ function stats(it) {
     ${it.effect ? `<p class="eq-effect">${nl2br(it.effect)}</p>` : ''}`;
 }
 
+// Favoriten: Item-IDs, gespeichert in den UI-Einstellungen.
+const favs = () => new Set(ui.eqFav || []);
+export const isFav = (id) => favs().has(id);
+export function toggleFav(id) {
+  const f = favs();
+  if (f.has(id)) f.delete(id); else f.add(id);
+  ui.eqFav = [...f];
+  saveUi();
+  render();
+}
+
+export function setFavOnly(on) {
+  ui.eqFavOnly = on;
+  saveUi();
+  render();
+}
+
 export function itemCard(it, { highlight = false } = {}) {
   const tags = [
     it.source === 'Supplement' ? '<span class="tag">Supplement</span>' : '',
@@ -33,6 +50,7 @@ export function itemCard(it, { highlight = false } = {}) {
     <div class="item-head">
       <b>${esc(it.name)}</b>
       <span class="eq-actions">
+        <button class="star-btn small ${isFav(it.id) ? 'on' : ''}" data-act="eq-fav" data-item="${esc(it.id)}" aria-label="${isFav(it.id) ? 'Kein Favorit mehr' : 'Als Favorit markieren'}">${isFav(it.id) ? '★' : '☆'}</button>
         <button class="btn-round small" data-act="eq-assign" data-item="${esc(it.id)}" aria-label="${esc(it.name)} einem Charakter geben">+</button>
         <a class="btn-round small" href="#/item/${encodeURIComponent(it.id)}" aria-label="${esc(it.name)} bearbeiten">✎</a>
       </span>
@@ -43,7 +61,10 @@ export function itemCard(it, { highlight = false } = {}) {
 }
 
 export function equipmentView() {
-  const items = store.equipment();
+  const favOnly = !!ui.eqFavOnly;
+  const all = store.equipment();
+  const nFav = all.filter((i) => isFav(i.id)).length;
+  const items = favOnly ? all.filter((i) => isFav(i.id)) : all;
   const cats = [...CATEGORIES, ...new Set(items.map((i) => i.cat).filter((c) => !CATEGORIES.includes(c)))];
   const body = cats.map((cat) => {
     const list = items.filter((i) => i.cat === cat).sort((a, b) => a.name.localeCompare(b.name));
@@ -51,13 +72,17 @@ export function equipmentView() {
     const pickId = ui.randomPick?.[cat];
     const picked = pickId && list.find((i) => i.id === pickId);
     return section(`eq-${cat}`, esc(cat), `
-      <button class="btn wide eq-roll" data-act="eq-random" data-cat="${esc(cat)}">🎲 Zufälliges Item aus ${esc(cat)}</button>
-      ${picked ? itemCard(picked, { highlight: true }) : ''}
-      ${list.map((i) => itemCard(i)).join('')}`, { badge: list.length, open: !!picked });
+      ${favOnly ? '' : `<button class="btn wide eq-roll" data-act="eq-random" data-cat="${esc(cat)}">🎲 Zufälliges Item aus ${esc(cat)}</button>
+      ${picked ? itemCard(picked, { highlight: true }) : ''}`}
+      ${list.map((i) => itemCard(i)).join('')}`, { badge: list.length, open: favOnly || !!picked });
   }).join('');
   return `
+    <div class="segments eq-fav-seg">
+      <button class="seg ${favOnly ? '' : 'active'}" data-act="eq-favonly" data-v="">Alle</button>
+      <button class="seg ${favOnly ? 'active' : ''}" data-act="eq-favonly" data-v="1">★ Favoriten (${nFav})</button>
+    </div>
     <input id="eq-search" type="search" placeholder="Equipment durchsuchen …" autocomplete="off">
-    <div id="eq-list">${body}</div>
+    <div id="eq-list">${body || `<p class="empty">${favOnly ? 'Noch keine Favoriten. Tippe bei einem Item auf ☆.' : 'Kein Equipment.'}</p>`}</div>
     <a class="btn btn-primary wide" href="#/item/new">+ Neues Item</a>`;
 }
 
@@ -70,11 +95,12 @@ export function filterEquipment(q) {
       el.hidden = !match;
       if (match) hits++;
     }
-    cat.querySelector('.eq-roll').hidden = !!term;
+    const roll = cat.querySelector('.eq-roll');
+    if (roll) roll.hidden = !!term;
     const rnd = cat.querySelector('.eq-random');
     if (rnd) rnd.hidden = !!term;
     cat.hidden = hits === 0;
-    cat.open = term ? hits > 0 : (ui.open[cat.dataset.sec] ?? false);
+    cat.open = term ? hits > 0 : (ui.eqFavOnly || (ui.open[cat.dataset.sec] ?? false));
   }
 }
 

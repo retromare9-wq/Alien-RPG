@@ -11,6 +11,7 @@ import { NPC_FIELDS } from './store.js';
 import { openRoll, handleRollAction } from './roll.js';
 import { RULES, CHARTS, SUCC, HUG } from './ruletext.js';
 import { ba7Mods } from './ba7rules.js';
+import { openFree, freeAction, freeChange } from './freeroll.js';
 import { ba7View, ba7Action, ba7Summary, ba7Change } from './ba7view.js';
 import { npcGenView, pickTemplate, randomTemplate, createFromForm } from './npcgen.js';
 import { timeView, endStretch, endShift, undoTime, resetTime } from './timeview.js';
@@ -19,7 +20,7 @@ import {
   portraitHtml, openPortrait, exportVisJson, importVisJson,
 } from './vis.js';
 import {
-  equipmentView, filterEquipment, randomPick, openAssign, closePick, assignItem,
+  equipmentView, filterEquipment, randomPick, openAssign, closePick, assignItem, toggleFav, setFavOnly,
   itemEditView, saveItemForm, resetItem, equipmentDatalists, fillWeapon, fillArmor, fillGear,
 } from './catalog.js';
 import {
@@ -138,17 +139,79 @@ const lastRollHtml = (c) => {
 
 // ---------- Ansichten ----------
 
+// ---------- Suche & NPC-Kategorien (CHAR und ÜBS) ----------
+
+let charSearch = '';
+const NO_CAT = '__none';
+export const npcCategories = () => [...new Set(store.all().filter((c) => c.type === 'NPC').map((c) => (c.category || '').trim()).filter(Boolean))]
+  .sort((a, b) => a.localeCompare(b, 'de'));
+
+function filteredChars() {
+  let list = store.sorted().filter((c) => ui.filter === 'all' || c.type === ui.filter);
+  if (ui.filter === 'NPC' && ui.npcCat) {
+    list = list.filter((c) => (ui.npcCat === NO_CAT ? !(c.category || '').trim() : (c.category || '').trim() === ui.npcCat));
+  }
+  return list;
+}
+
+function listTools() {
+  if (ui.filter === 'PC') return '';
+  const cats = npcCategories();
+  const catSel = ui.filter === 'NPC' ? `
+    <label class="field cat-field"><span>Kategorie</span>
+      <select id="npc-cat">
+        <option value="">Alle Kategorien (gruppiert)</option>
+        ${cats.map((k) => `<option value="${esc(k)}" ${ui.npcCat === k ? 'selected' : ''}>${esc(k)}</option>`).join('')}
+        <option value="${NO_CAT}" ${ui.npcCat === NO_CAT ? 'selected' : ''}>Ohne Kategorie</option>
+      </select>
+    </label>` : '';
+  return `${catSel}<input id="char-search" type="search" placeholder="Nach Namen suchen …" autocomplete="off" value="${esc(charSearch)}">`;
+}
+
+// Bei NPCs ohne gewählte Kategorie nach Kategorie gruppieren.
+function charItems(list, renderItem) {
+  const wrap = (c) => `<div class="cs-item" data-cname="${esc((c.name || '').toLowerCase())}">${renderItem(c)}</div>`;
+  if (ui.filter !== 'NPC' || ui.npcCat) return list.map(wrap).join('');
+  const groups = new Map();
+  for (const c of list) {
+    const k = (c.category || '').trim() || 'Ohne Kategorie';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(c);
+  }
+  const keys = [...groups.keys()].sort((a, b) => (a === 'Ohne Kategorie') - (b === 'Ohne Kategorie') || a.localeCompare(b, 'de'));
+  return keys.map((k) => `<div class="cat-group"><h4 class="cat-head">${esc(k)} <small>${groups.get(k).length}</small></h4>${groups.get(k).map(wrap).join('')}</div>`).join('');
+}
+
+function applyCharSearch() {
+  const term = charSearch.trim().toLowerCase();
+  document.querySelectorAll('[data-cname]').forEach((el) => { el.hidden = !!term && !el.dataset.cname.includes(term); });
+  document.querySelectorAll('.cat-group').forEach((g) => { g.hidden = !g.querySelector('[data-cname]:not([hidden])'); });
+}
+
+// ---------- Punkte (Attribute / Skills) ----------
+
+function pointsBar(c) {
+  const st = settings();
+  const a = ATTRIBUTES.reduce((sum, x) => sum + (Number(c.attributes[x.key]) || 0), 0);
+  const k = Object.values(c.skills).reduce((sum, v) => sum + (Number(v) || 0), 0);
+  const cls = (used, max) => (used === max ? 'ok' : used > max ? 'over' : 'under');
+  return `<div class="pts-bar">
+    <span class="pts ${cls(a, st.attrPoints)}">Attributes <b>${a}</b>/${st.attrPoints}</span>
+    <span class="pts ${cls(k, st.skillPoints)}">Skills <b>${k}</b>/${st.skillPoints}</span>
+  </div>`;
+}
+
 function listView() {
-  const list = store.sorted().filter((c) => ui.filter === 'all' || c.type === ui.filter);
+  const list = filteredChars();
   const filters = [['all', 'Alle'], ['PC', 'PCs'], ['NPC', 'NPCs']]
     .map(([v, l]) => `<button class="seg ${ui.filter === v ? 'active' : ''}" data-act="filter" data-v="${v}">${l}</button>`).join('');
 
-  const items = list.map((c) => `
+  const items = charItems(list, (c) => `
     <div class="card list-item">
       <a class="li-link" href="#/c/${c.id}">
       <div class="li-main">
         <div class="li-name">${esc(c.name || 'Ohne Namen')} ${typeBadge(c)}</div>
-        <div class="li-sub">${esc(c.career || '—')}</div>
+        <div class="li-sub">${esc([c.career, c.type === 'NPC' && ui.filter !== 'NPC' ? c.category : ''].filter(Boolean).join(' · ') || '—')}</div>
       </div>
       <div class="li-stats">
         ${c.hasStress ? `<span class="mini stress">S ${c.stress}</span>` : ''}
@@ -156,11 +219,12 @@ function listView() {
       </div>
       </a>
       <input class="init-input" data-init="char" data-id="${c.id}" value="${esc(c.initiative)}" inputmode="numeric" placeholder="Init" aria-label="Initiative">
-    </div>`).join('');
+    </div>`);
 
   return `
     <div class="segments">${filters}</div>
-    ${items || '<p class="empty">Noch keine Charaktere. Lege unten einen an.</p>'}
+    ${listTools()}
+    ${items || '<p class="empty">Keine Charaktere gefunden.</p>'}
     ${items ? '<p class="hint">Init: Initiative-Zahl eintragen, dann erscheint der Charakter im Combat-Reiter.</p>' : ''}
     <div class="new-row">
       <a class="btn btn-primary" href="#/new/PC">+ Neuer PC</a>
@@ -273,7 +337,7 @@ function npcSheet(c) {
       </div>
       <div class="chips">${activeResponseChips(c)}</div>
     </div>
-    ${section('npc-skills', 'Attributes & Skills', `<p class="hint">Tippe auf ein Attribute oder einen Skill, um zu würfeln (NPCs: keine Stress Dice, kein Push).</p><div class="attrs">${attributesHtml(c)}</div>`, { open: true })}
+    ${section('npc-skills', 'Attributes & Skills', `${pointsBar(c)}<p class="hint">Tippe auf ein Attribute oder einen Skill, um zu würfeln (NPCs: keine Stress Dice, kein Push).</p><div class="attrs">${attributesHtml(c)}</div>`, { open: true })}
     ${section('npc-profile', 'Persönlichkeit', `<dl class="kv kv-stack">${profile}</dl>`, { open: true })}
     ${section('npc-talents', 'Talents', `<p>${nl2br(c.talents) || '—'}</p>`)}
     ${section('npc-gear', 'Armor, Weapons & Gear', `
@@ -359,7 +423,7 @@ function sheetView(id) {
   return `
     ${sheetHead(c)}
     ${status}
-    ${section('skills', 'Attributes & Skills', `${pointsHint(c)}<p class="hint">Tippe auf ein Attribute oder einen Skill, um zu würfeln.</p><div class="attrs">${attributesHtml(c)}</div>`, { open: true })}
+    ${section('skills', 'Attributes & Skills', `${pointsBar(c)}${pointsHint(c)}<p class="hint">Tippe auf ein Attribute oder einen Skill, um zu würfeln.</p><div class="attrs">${attributesHtml(c)}</div>`, { open: true })}
     ${section('responses', 'Stress & Panic Responses',
       `<h4>Stress Responses <small>D6 + Stress − Resolve</small></h4>
       <p class="hint">Ausgelöst durch ${HUG} auf einem Stress Die. Bleiben, bis Stress abgebaut wird. Schon vorhanden: stattdessen Stress +1.</p>${stressTable}
@@ -377,7 +441,7 @@ function sheetView(id) {
 }
 
 function overviewView() {
-  const list = store.sorted().filter((c) => ui.filter === 'all' || c.type === ui.filter);
+  const list = filteredChars();
   const filters = [['all', 'Alle'], ['PC', 'PCs'], ['NPC', 'NPCs']]
     .map(([v, l]) => `<button class="seg ${ui.filter === v ? 'active' : ''}" data-act="filter" data-v="${v}">${l}</button>`).join('');
 
@@ -391,7 +455,7 @@ function overviewView() {
       <div class="meter health"><div style="width:${c.health.max ? clamp(c.health.current / c.health.max, 0, 1) * 100 : 0}%"></div></div>
     </div>`;
 
-  const rows = list.map((c) => {
+  const rows = charItems(list, (c) => {
     const broken = c.health.current <= 0;
     const top = strongestRolls(c, 2).map((o) => `
       <button class="top-roll" data-act="roll" data-id="${c.id}" data-attr="${o.attr}" ${o.skill ? `data-skill="${o.skill}"` : ''}>
@@ -400,7 +464,7 @@ function overviewView() {
     const head = `<div class="ov-head">
         <a href="#/c/${c.id}" class="ov-name">${esc(c.name || 'Ohne Namen')}</a>${typeBadge(c)}
       </div>
-      ${c.career ? `<div class="li-sub ov-career">${esc(c.career)}</div>` : ''}`;
+      ${c.career || c.category ? `<div class="li-sub ov-career">${esc([c.career, c.type === 'NPC' ? c.category : ''].filter(Boolean).join(' · '))}</div>` : ''}`;
 
     if (c.type === 'NPC') {
       return `
@@ -446,9 +510,9 @@ function overviewView() {
       </div>
       <div class="chips">${activeResponseChips(c)}${anyPanic ? `<button class="chip chip-btn" data-act="end-panic" data-id="${c.id}">Panic beenden</button>` : ''}</div>
     </div>`;
-  }).join('');
+  });
 
-  return `<div class="segments">${filters}</div>${rows || '<p class="empty">Keine Charaktere vorhanden.</p>'}`;
+  return `<div class="segments">${filters}</div>${listTools()}${rows || '<p class="empty">Keine Charaktere gefunden.</p>'}`;
 }
 
 function editView(id, newType, draft = null) {
@@ -531,6 +595,8 @@ function editView(id, newType, draft = null) {
           ${text('career', 'Career', c.career)}
           ${text('age', 'Alter', c.age || '', 'inputmode="numeric"')}
         </div>
+        ${isPC ? '' : `<label class="field"><span>Kategorie</span><input name="category" value="${esc(c.category || '')}" list="dl-npc-cats" placeholder="z. B. Forschung, Sicherheit, Kolonisten"></label>
+        <datalist id="dl-npc-cats">${npcCategories().map((k) => `<option value="${esc(k)}">`).join('')}</datalist>`}
         ${c.portrait ? '<p class="hint">Das Portrait änderst du direkt auf dem Bogen (Bild antippen).</p>' : ''}
       </div>
       <p class="hint">Tipp: Namen von Weapons, Armor und Gear werden aus der Equipment-Liste vorgeschlagen; die Werte füllen sich dann automatisch.</p>`;
@@ -540,7 +606,7 @@ function editView(id, newType, draft = null) {
     <form id="edit-form" data-id="${isNew ? '' : c.id}" data-type="NPC" autocomplete="off">
       ${equipmentDatalists()}
       ${head}
-      <div class="card form-sec"><h3>Attributes & Skills</h3>${attrFields}</div>
+      <div class="card form-sec"><h3>Attributes & Skills</h3><div id="points-bar-live">${pointsBar(c)}</div>${attrFields}</div>
       <div class="card form-sec">
         <h3>Health</h3>
         <div class="field-row">
@@ -563,7 +629,7 @@ function editView(id, newType, draft = null) {
     <form id="edit-form" data-id="${isNew ? '' : c.id}" data-type="PC" autocomplete="off">
       ${equipmentDatalists()}
       ${head}
-      <div class="card form-sec"><h3>Attributes & Skills</h3><div id="points-live">${pointsHint(c)}</div>${attrFields}</div>
+      <div class="card form-sec"><h3>Attributes & Skills</h3><div id="points-bar-live">${pointsBar(c)}</div><div id="points-live">${pointsHint(c)}</div>${attrFields}</div>
 
       <div class="card form-sec">
         <h3>Health & Stress</h3>
@@ -703,29 +769,31 @@ export function render() {
   let back = null;
 
   switch (view) {
-    case 'c': html = sheetView(arg); title = 'Charakterbogen'; back = '#/'; break;
+    case 'c': html = sheetView(arg); title = 'Bogen'; back = '#/'; break;
     case 'edit': html = editView(arg); title = 'Bearbeiten'; back = `#/c/${arg}`; break;
-    case 'new': html = editView(null, arg === 'NPC' ? 'NPC' : 'PC'); title = 'Neuer Charakter'; back = '#/'; break;
+    case 'new': html = editView(null, arg === 'NPC' ? 'NPC' : 'PC'); title = 'Neu'; back = '#/'; break;
     case 'overview': html = overviewView(); tab = 'overview'; title = 'Übersicht'; break;
     case 'data': html = dataView(); tab = 'data'; title = 'Daten'; back = '#/'; break;
     case 'rules': html = rulesView(); tab = 'rules'; title = 'Regeln'; break;
     case 'equipment': html = equipmentView(); tab = 'equipment'; title = 'Equipment'; break;
-    case 'item': html = itemEditView(arg); tab = 'equipment'; title = 'Item bearbeiten'; back = '#/equipment'; break;
+    case 'item': html = itemEditView(arg); tab = 'equipment'; title = 'Item'; back = '#/equipment'; break;
     case 'xenos': html = xenosView(); tab = 'xenos'; title = 'Xenos'; break;
     case 'xeno': html = xenoView(arg); tab = 'xenos'; title = 'Xeno'; back = '#/xenos'; break;
-    case 'xeno-edit': html = xenoEditView(arg); tab = 'xenos'; title = 'Xeno bearbeiten'; back = `#/xeno/${arg}`; break;
+    case 'xeno-edit': html = xenoEditView(arg); tab = 'xenos'; title = 'Xeno'; back = `#/xeno/${arg}`; break;
     case 'combat': html = combatView(); tab = 'combat'; title = 'Combat'; break;
     case 'time': html = timeView(); tab = 'time'; title = 'Zeit'; break;
     case 'ba7': html = ba7View(arg); title = 'BA-7'; back = `#/c/${arg}`; break;
     case 'vis': html = visView(); tab = 'vis'; title = 'VIS'; break;
-    case 'npc-gen': html = npcGenView(); title = 'NPC-Generator'; back = '#/'; break;
+    case 'npc-gen': html = npcGenView(); title = 'NPC-Gen'; back = '#/'; break;
     case 'locations': html = locationsView(); tab = 'locations'; title = 'Orte'; break;
     case 'loc': html = locationView(arg); tab = 'locations'; title = 'Ort'; back = '#/locations'; break;
-    case 'loc-edit': html = locationEditView(arg); tab = 'locations'; title = 'Ort bearbeiten'; back = arg === 'new' ? '#/locations' : `#/loc/${arg}`; break;
+    case 'loc-edit': html = locationEditView(arg); tab = 'locations'; title = 'Ort'; back = arg === 'new' ? '#/locations' : `#/loc/${arg}`; break;
     default: html = listView();
   }
 
   $main.innerHTML = html;
+  document.getElementById('dice-btn').hidden = ['edit', 'new', 'item', 'xeno-edit', 'loc-edit'].includes(view);
+  if (document.getElementById('char-search')) applyCharSearch();
   document.getElementById('title').textContent = title;
   const $back = document.getElementById('back');
   $back.hidden = !back;
@@ -871,6 +939,8 @@ document.addEventListener('click', (e) => {
   if (act.startsWith('cb-') && combatAction(act)) return;
   if (act.startsWith('sync-')) { syncAction(act); return; }
   if (act.startsWith('ba7-') && ba7Action(act, el, quickPanic)) return;
+  if (act === 'free-open') { openFree(); return; }
+  if (act.startsWith('free-') && freeAction(act, el)) return;
 
   switch (act) {
     case 'filter':
@@ -923,6 +993,12 @@ document.addEventListener('click', (e) => {
       }
       break;
     }
+    case 'eq-fav':
+      toggleFav(el.dataset.item);
+      break;
+    case 'eq-favonly':
+      setFavOnly(!!el.dataset.v);
+      break;
     case 'eq-random':
       randomPick(el.dataset.cat);
       break;
@@ -1011,7 +1087,8 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('change', async (e) => {
   const el = e.target;
-  if (ba7Change(el)) return;
+  if (ba7Change(el) || freeChange(el)) return;
+  if (el.id === 'npc-cat') { ui.npcCat = el.value; saveUi(); render(); return; }
   if (el.dataset.act === 'toggle-response') {
     store.update(el.dataset.id, (c) => { c[el.dataset.group][el.dataset.key] = el.checked; });
     render();
@@ -1090,6 +1167,8 @@ function refreshForm(form, target) {
   if (enc) enc.innerHTML = encHtml(c);
   const pts = form.querySelector('#points-live');
   if (pts) pts.innerHTML = pointsHint(c);
+  const bar = form.querySelector('#points-bar-live');
+  if (bar) bar.innerHTML = pointsBar(c);
 }
 
 // Namen aus der Equipment-Liste: passende Werte automatisch eintragen.
@@ -1113,6 +1192,7 @@ document.addEventListener('input', (e) => {
     refreshForm(form, e.target);
   }
   if (e.target.id === 'rule-search') filterRules(e.target.value);
+  if (e.target.id === 'char-search') { charSearch = e.target.value; applyCharSearch(); }
   if (e.target.id === 'eq-search') filterEquipment(e.target.value);
   if (e.target.id === 'loc-search') filterLocations(e.target.value);
 });
