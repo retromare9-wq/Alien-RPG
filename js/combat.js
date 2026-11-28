@@ -1,6 +1,6 @@
 // Combat-Reiter: alle Beteiligten nach Initiative sortiert, mit Health und Kampfwürfen.
 import { typeByKey } from './data/xenos.js';
-import { responsePenalties } from './rules.js';
+import { rollModifiers } from './rules.js';
 import * as store from './store.js';
 import { esc, render, ui, saveUi, toast } from './app.js';
 import { healthStepper, initInput, attackBlock } from './xenoview.js';
@@ -27,7 +27,7 @@ export function combatants() {
 function charRow(e, active) {
   const c = store.get(e.id);
   const rolls = COMBAT_SKILLS.map((s) => {
-    const pen = responsePenalties(c.responses, s.attr).reduce((sum, p) => sum + p.value, 0);
+    const pen = rollModifiers(c, s.attr).reduce((sum, p) => sum + p.value, 0);
     const dice = Math.max(1, c.attributes[s.attr] + (c.skills[s.skill] || 0) + pen);
     return `<button class="top-roll" data-act="roll" data-id="${c.id}" data-attr="${s.attr}" data-skill="${s.skill}"><span>${s.label}</span><span class="dice-count">${dice}<i class="dicon"></i></span></button>`;
   }).join('');

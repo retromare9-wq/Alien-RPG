@@ -10,6 +10,8 @@ import * as store from './store.js';
 import { NPC_FIELDS } from './store.js';
 import { openRoll, handleRollAction } from './roll.js';
 import { RULES, CHARTS, SUCC, HUG } from './ruletext.js';
+import { ba7Mods } from './ba7rules.js';
+import { ba7View, ba7Action, ba7Summary, ba7Change } from './ba7view.js';
 import { npcGenView, pickTemplate, randomTemplate, createFromForm } from './npcgen.js';
 import { timeView, endStretch, endShift, undoTime, resetTime } from './timeview.js';
 import {
@@ -171,10 +173,11 @@ function attributesHtml(c) {
   return ATTRIBUTES.map((a) => {
     const av = c.attributes[a.key];
     const pen = responsePenalties(c.responses, a.key).reduce((s, p) => s + p.value, 0);
-    const penTag = pen ? `<span class="pen">${pen}</span>` : '';
+    const ba = ba7Mods(c, a.key).reduce((s, p) => s + p.value, 0);
+    const penTag = `${pen ? `<span class="pen">${pen}</span>` : ''}${ba ? `<span class="mod-ba7" title="BA-7">${ba > 0 ? '+' : ''}${ba}</span>` : ''}`;
     const skills = skillsFor(a.key).map((s) => {
       const sv = c.skills[s.key];
-      const total = Math.max(1, av + sv + pen);
+      const total = Math.max(1, av + sv + pen + ba);
       return `<button class="skill-row" data-act="roll" data-id="${c.id}" data-attr="${a.key}" data-skill="${s.key}">
         <span class="skill-name">${s.label}</span>
         <span class="skill-val">${sv}</span>
@@ -185,7 +188,7 @@ function attributesHtml(c) {
       <button class="attr-head" data-act="roll" data-id="${c.id}" data-attr="${a.key}">
         <span class="attr-name">${a.label}</span>
         <span class="attr-val">${av}</span>
-        <span class="dice-count">${Math.max(1, av + pen)}${penTag}<i class="dicon"></i></span>
+        <span class="dice-count">${Math.max(1, av + pen + ba)}${penTag}<i class="dicon"></i></span>
       </button>
       ${skills}
     </div>`;
@@ -304,6 +307,7 @@ function sheetView(id) {
         <button class="toggle ${c.fatigued ? 'on' : ''}" data-act="toggle-fatigued" data-id="${id}">Fatigued</button>
       </div>
       <div class="chips">${activeResponseChips(c)}</div>
+      <div class="ba7-line">${ba7Summary(c)}</div>
     </div>`;
 
   // Vollständige Tabellen: andauernde Responses zum Abhaken, sofortige als Info-Zeile.
@@ -435,6 +439,7 @@ function overviewView() {
       ${broken ? '<p class="hint">Broken: kein weiterer Stress, keine Panic Rolls.</p>' : ''}
       ${lastRollHtml(c)}
       <div class="top-rolls">${top}</div>
+      <div class="ba7-line">${ba7Summary(c)}</div>
       <div class="ov-facts">
         <span>Resolve <b>${c.resolve}</b></span>
         <span>Armor Level <b>${esc(c.armor.level) || '—'}</b></span>
@@ -711,6 +716,7 @@ export function render() {
     case 'xeno-edit': html = xenoEditView(arg); tab = 'xenos'; title = 'Xeno bearbeiten'; back = `#/xeno/${arg}`; break;
     case 'combat': html = combatView(); tab = 'combat'; title = 'Combat'; break;
     case 'time': html = timeView(); tab = 'time'; title = 'Zeit'; break;
+    case 'ba7': html = ba7View(arg); title = 'BA-7'; back = `#/c/${arg}`; break;
     case 'vis': html = visView(); tab = 'vis'; title = 'VIS'; break;
     case 'npc-gen': html = npcGenView(); title = 'NPC-Generator'; back = '#/'; break;
     case 'locations': html = locationsView(); tab = 'locations'; title = 'Orte'; break;
@@ -864,6 +870,7 @@ document.addEventListener('click', (e) => {
   if (act.startsWith('xeno-') && xenoAction(act, el)) return;
   if (act.startsWith('cb-') && combatAction(act)) return;
   if (act.startsWith('sync-')) { syncAction(act); return; }
+  if (act.startsWith('ba7-') && ba7Action(act, el, quickPanic)) return;
 
   switch (act) {
     case 'filter':
@@ -1004,6 +1011,7 @@ document.addEventListener('click', (e) => {
 
 document.addEventListener('change', async (e) => {
   const el = e.target;
+  if (ba7Change(el)) return;
   if (el.dataset.act === 'toggle-response') {
     store.update(el.dataset.id, (c) => { c[el.dataset.group][el.dataset.key] = el.checked; });
     render();

@@ -1,6 +1,8 @@
 // Regeln nach ALIEN RPG Evolved Edition (Core Rulebook, S. 42–44).
 // Reine Funktionen ohne DOM-Zugriff, damit sie testbar bleiben.
 
+import { ba7Mods } from './ba7rules.js';
+
 export const MAX_STRESS = 10;
 export const MIN_BASE_DICE = 1;
 
@@ -67,6 +69,11 @@ export function responsePenalties(responses, attr) {
   return STRESS_RESPONSES
     .filter((r) => r.penaltyAttr === attr && responses?.[r.key])
     .map((r) => ({ label: r.label, value: -PENALTY_PER_RESPONSE }));
+}
+
+// Alle Würfel-Modifikatoren für ein Attribut: Stress Responses und BA-7 (Hausregel).
+export function rollModifiers(c, attr) {
+  return [...responsePenalties(c.responses || {}, attr), ...ba7Mods(c, attr)];
 }
 
 export function canPushAtAll(character) {
@@ -194,7 +201,7 @@ export function strongestRolls(c, n = 2) {
     ...ATTRIBUTES.map((a) => ({ attr: a.key, skill: null, label: a.label, isSkill: 0 })),
   ].map((o) => {
     const raw = (c.attributes[o.attr] || 0) + (o.skill ? c.skills[o.skill] || 0 : 0);
-    const pen = responsePenalties(c.responses, o.attr).reduce((s, p) => s + p.value, 0);
+    const pen = rollModifiers(c, o.attr).reduce((s, p) => s + p.value, 0);
     return { ...o, raw, dice: Math.max(MIN_BASE_DICE, raw + pen) };
   });
   options.sort((a, b) => b.raw - a.raw || b.isSkill - a.isSkill);

@@ -1,6 +1,6 @@
 // Würfeldialog: Wurf vorbereiten, würfeln, pushen, Stress Response.
 import {
-  MAX_STRESS, attrByKey, skillByKey, responsePenalties, rollPool, pushPool,
+  MAX_STRESS, attrByKey, skillByKey, rollModifiers, rollPool, pushPool,
   countSuccesses, countStressOnes, stressGainOnPush, resolveStressResponse, clamp,
 } from './rules.js';
 import * as store from './store.js';
@@ -33,7 +33,7 @@ function pool(c) {
   const a = attrByKey(s.attr);
   const parts = [{ label: a.label, value: c.attributes[s.attr] }];
   if (s.skill) parts.push({ label: skillByKey(s.skill).label, value: c.skills[s.skill] });
-  parts.push(...responsePenalties(c.responses, s.attr));
+  parts.push(...rollModifiers(c, s.attr));
   const w = s.weapon !== null ? c.weapons[s.weapon] : null;
   if (w && Number(w.modifier)) parts.push({ label: w.name, value: Number(w.modifier) });
   if (s.adjust) parts.push({ label: 'Anpassung', value: s.adjust });
@@ -66,7 +66,7 @@ function setupHtml(c) {
   const { parts, base, stress } = pool(c);
   return `
     <div class="breakdown">
-      ${parts.map((p, i) => `<span class="${p.value < 0 ? 'neg' : ''}">${i ? signed(p.value) : p.value} ${esc(p.label)}</span>`).join('')}
+      ${parts.map((p, i) => `<span class="${p.ba7 ? 'ba7' : p.value < 0 ? 'neg' : ''}">${i ? signed(p.value) : p.value} ${esc(p.label)}</span>`).join('')}
     </div>
     <div class="pool">
       <div class="pool-col">
