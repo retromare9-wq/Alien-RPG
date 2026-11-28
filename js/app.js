@@ -12,6 +12,7 @@ import { openRoll, handleRollAction } from './roll.js';
 import { RULES, CHARTS, SUCC, HUG } from './ruletext.js';
 import { ba7Mods } from './ba7rules.js';
 import { openFree, freeAction, freeChange } from './freeroll.js';
+import { isTraitsDoc, applyTraits, createMissing, markRed } from './npctraits.js';
 import { ba7View, ba7Action, ba7Summary, ba7Change } from './ba7view.js';
 import { npcGenView, pickTemplate, randomTemplate, createFromForm } from './npcgen.js';
 import { timeView, endStretch, endShift, undoTime, resetTime } from './timeview.js';
@@ -327,7 +328,7 @@ function sheetHead(c) {
 
 function npcSheet(c) {
   const id = c.id;
-  const profile = NPC_FIELDS.map((f) => `<dt>${f.label}</dt><dd>${nl2br(c.npc[f.key]) || '—'}</dd>`).join('');
+  const profile = NPC_FIELDS.map((f) => `<dt>${f.label}</dt><dd>${markRed(nl2br(c.npc[f.key])) || '—'}</dd>`).join('');
   return `
     ${sheetHead(c)}
     <div class="card status">
@@ -475,7 +476,7 @@ function overviewView() {
           <div class="ov-cell"><span class="stepper-label">Armor Level</span><span class="stepper-value">${esc(c.armor.level) || '—'}</span><small class="muted">${esc(c.armor.name)}</small></div>
         </div>
         <div class="top-rolls">${top}</div>
-        ${c.npc.temperament ? `<p class="ov-temper"><b>Temperament:</b> ${esc(c.npc.temperament)}</p>` : ''}
+        ${c.npc.temperament ? `<p class="ov-temper"><b>Temperament:</b> ${markRed(esc(c.npc.temperament))}</p>` : ''}
         <div class="chips">${activeResponseChips(c)}</div>
       </div>`;
     }
@@ -614,7 +615,7 @@ function editView(id, newType, draft = null) {
           ${derived('health', 'health.max', 'Max Health', c.health.max, 20)}
         </div>
       </div>
-      <div class="card form-sec"><h3>Persönlichkeit</h3>
+      <div class="card form-sec"><h3>Persönlichkeit</h3><p class="hint">**Text** wird auf dem Bogen fett und rot angezeigt.</p>
         ${NPC_FIELDS.map((f) => area(`npc.${f.key}`, f.label, c.npc[f.key], 2)).join('')}
       </div>
       <div class="card form-sec"><h3>Talents</h3>${area('talents', 'Talents', c.talents, 3)}</div>
@@ -693,7 +694,7 @@ function dataView() {
       <button class="btn btn-primary wide" data-act="export">Backup exportieren (Datei)</button>
       <button class="btn wide" data-act="copy-backup">Backup als Text kopieren</button>
       <textarea id="backup-text" rows="4" readonly hidden></textarea>
-      <label class="btn wide file-btn">Backup importieren (Datei)
+      <label class="btn wide file-btn">Backup oder NSC-Eigenschaften importieren (Datei)
         <input type="file" accept="application/json,.json,text/plain,.txt" data-act="import" hidden>
       </label>
       <details class="paste-import">
@@ -921,6 +922,9 @@ async function copyBackup() {
 
 function runImport(text) {
   try {
+    let doc = null;
+    try { doc = JSON.parse(text); } catch { /* normales Backup prüft selbst */ }
+    if (isTraitsDoc(doc)) { applyTraits(doc); return; }
     const { added, updated, locs } = store.importJson(text);
     toast(`Import: ${added} neu, ${updated} aktualisiert${locs ? `, ${locs} Orte` : ''}`);
     render();
@@ -1056,6 +1060,11 @@ document.addEventListener('click', (e) => {
     case 'time-shift': endShift(); break;
     case 'time-undo': undoTime(); break;
     case 'time-reset': resetTime(); break;
+    case 'traits-create': {
+      const n = createMissing();
+      toast(`${n} NPCs angelegt`);
+      break;
+    }
     case 'rule-chart':
       openChart(el.dataset.chart);
       break;

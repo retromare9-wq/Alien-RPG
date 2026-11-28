@@ -24,9 +24,11 @@ export const NPC_FIELDS = [
   { key: 'desire', label: 'Wunsch' },
   { key: 'fear', label: 'Angst' },
   { key: 'secret', label: 'Geheimnis' },
-  { key: 'danger', label: 'Verhalten bei Gefahr' },
+  { key: 'danger', label: 'Stressreaktion' },
   { key: 'attitude', label: 'Haltung zu PCs' },
-  { key: 'pressure', label: 'Verhalten bei Druck durch PCs' },
+  { key: 'pressure', label: 'Verhalten unter PC-Druck' },
+  { key: 'company', label: 'Haltung zur Firma' },
+  { key: 'anchor', label: 'Ankersatz' },
 ];
 
 const flags = (list) => Object.fromEntries(list.map((r) => [r.key, false]));

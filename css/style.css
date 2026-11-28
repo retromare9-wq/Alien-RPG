@@ -638,3 +638,4 @@ h4 small { font-weight: 400; color: var(--muted); font-size: .75rem; margin-left
 .pts.under { color: var(--stress); border-color: var(--stress); }
 .pts.over { color: #ff7a70; border-color: var(--danger); }
 .eq-fav-seg { margin-bottom: 10px; }
+.mark-red { color: #ff5a4f; font-weight: 800; }
