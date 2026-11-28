@@ -147,12 +147,32 @@ const NO_CAT = '__none';
 export const npcCategories = () => [...new Set(store.all().filter((c) => c.type === 'NPC').map((c) => (c.category || '').trim()).filter(Boolean))]
   .sort((a, b) => a.localeCompare(b, 'de'));
 
+// Friedhof: tote NPCs bleiben gespeichert, tauchen aber nur in der Friedhof-Ansicht auf.
+const grave = () => ui.filter === 'NPC' && !!ui.graveyard;
+
 function filteredChars() {
-  let list = store.sorted().filter((c) => ui.filter === 'all' || c.type === ui.filter);
+  let list = store.sorted().filter((c) => ui.filter === 'all' || c.type === ui.filter)
+    .filter((c) => (grave() ? c.dead : !c.dead));
   if (ui.filter === 'NPC' && ui.npcCat) {
     list = list.filter((c) => (ui.npcCat === NO_CAT ? !(c.category || '').trim() : (c.category || '').trim() === ui.npcCat));
   }
   return list;
+}
+
+const skullBtn = (c) => (c.type !== 'NPC' ? '' : c.dead
+  ? `<button class="skull-btn revive" data-act="npc-revive" data-id="${c.id}" aria-label="${esc(c.name)} zurückholen" title="Zurückholen">↺</button>`
+  : `<button class="skull-btn" data-act="npc-dead" data-id="${c.id}" aria-label="${esc(c.name)} auf den Friedhof legen" title="Auf den Friedhof">☠</button>`);
+
+function npcCountBar() {
+  if (ui.filter !== 'NPC') return '';
+  const npcs = store.all().filter((c) => c.type === 'NPC');
+  const dead = npcs.filter((c) => c.dead).length;
+  const alive = npcs.length - dead;
+  const inCat = ui.npcCat && !grave() ? filteredChars().length : null;
+  return `<div class="npc-count">
+    <span>${grave() ? `☠ Friedhof: <b>${dead}</b>` : `Lebend: <b>${alive}</b> NPCs${inCat !== null ? ` <small>(${inCat} in dieser Kategorie)</small>` : ''}`}</span>
+    <button class="btn btn-small ${grave() ? 'on' : ''}" data-act="graveyard" data-v="${grave() ? '' : '1'}">${grave() ? '← Lebende NPCs' : `☠ Friedhof (${dead})`}</button>
+  </div>`;
 }
 
 function listTools() {
@@ -166,7 +186,7 @@ function listTools() {
         <option value="${NO_CAT}" ${ui.npcCat === NO_CAT ? 'selected' : ''}>Ohne Kategorie</option>
       </select>
     </label>` : '';
-  return `${catSel}<input id="char-search" type="search" placeholder="Nach Namen suchen …" autocomplete="off" value="${esc(charSearch)}">`;
+  return `${npcCountBar()}${catSel}<input id="char-search" type="search" placeholder="Nach Namen suchen …" autocomplete="off" value="${esc(charSearch)}">`;
 }
 
 // Bei NPCs ohne gewählte Kategorie nach Kategorie gruppieren.
@@ -219,7 +239,8 @@ function listView() {
         <span class="mini ${c.health.current <= 0 ? 'down' : ''}">H ${c.health.current}/${c.health.max}</span>
       </div>
       </a>
-      <input class="init-input" data-init="char" data-id="${c.id}" value="${esc(c.initiative)}" inputmode="numeric" placeholder="Init" aria-label="Initiative">
+      ${skullBtn(c)}
+      ${c.dead ? '' : `<input class="init-input" data-init="char" data-id="${c.id}" value="${esc(c.initiative)}" inputmode="numeric" placeholder="Init" aria-label="Initiative">`}
     </div>`);
 
   return `
@@ -463,7 +484,7 @@ function overviewView() {
         <span>${o.label}</span><span class="dice-count">${o.dice}<i class="dicon"></i></span>
       </button>`).join('');
     const head = `<div class="ov-head">
-        <a href="#/c/${c.id}" class="ov-name">${esc(c.name || 'Ohne Namen')}</a>${typeBadge(c)}
+        <a href="#/c/${c.id}" class="ov-name">${esc(c.name || 'Ohne Namen')}</a>${typeBadge(c)}${skullBtn(c)}
       </div>
       ${c.career || c.category ? `<div class="li-sub ov-career">${esc([c.career, c.type === 'NPC' ? c.category : ''].filter(Boolean).join(' · '))}</div>` : ''}`;
 
@@ -947,6 +968,25 @@ document.addEventListener('click', (e) => {
   if (act.startsWith('free-') && freeAction(act, el)) return;
 
   switch (act) {
+    case 'npc-dead': {
+      const c = store.get(id);
+      store.update(id, (x) => { x.dead = true; x.initiative = ''; });
+      toast(`☠ ${c?.name || 'NPC'} liegt auf dem Friedhof`);
+      render();
+      break;
+    }
+    case 'npc-revive': {
+      const c = store.get(id);
+      store.update(id, (x) => { x.dead = false; });
+      toast(`${c?.name || 'NPC'} ist zurück`);
+      render();
+      break;
+    }
+    case 'graveyard':
+      ui.graveyard = !!el.dataset.v;
+      saveUi();
+      render();
+      break;
     case 'filter':
       ui.filter = el.dataset.v;
       saveUi();
