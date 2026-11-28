@@ -55,6 +55,7 @@ function body() {
     </div>
     <button class="btn btn-primary wide" data-act="free-roll" ${c.count + c.stress ? '' : 'disabled'}>Würfeln</button>
     <div id="free-out">${history.map(resultHtml).join('')}</div>
+    ${history.length ? '<button class="btn btn-small free-clear" data-act="free-clear">Verlauf leeren</button>' : ''}
     <p class="hint">Stress Dice sind W6: ✦ = Success (6), ☣ = Facehugger (1). Bei W6 zählen auch normale 6er als ✦.</p>
   </div>`;
 }
@@ -70,6 +71,11 @@ export function freeAction(act, el) {
     const k = el.dataset.key;
     c[k] = k === 'sides' ? clampN(el.dataset.v, 2, 100) : clampN(el.dataset.v, 0, k === 'count' ? 30 : 10);
     saveUi();
+    openFree();
+    return true;
+  }
+  if (act === 'free-clear') {
+    history = [];
     openFree();
     return true;
   }
