@@ -30,6 +30,7 @@ const ITEMS = [
   W('Handguns', 'Hyperdyne .357 Frontier Revolver', '+1', '2', 'Medium', '', '1', '$200', '', S),
   W('Handguns', 'Gorham .44 Magnum Pistol', '', '3', 'Medium', '', '1', '$600', 'Armor piercing. Unter Strength 3: −1 auf Ranged Combat.', S),
   W('Handguns', 'UPP MP-4043 Grach Special', '+2', '2', 'Medium', '', '1', '$1,800', 'Armor piercing.', S),
+  W('Handguns', 'Norcomm QSZ-203 Semi-Automatic Pistol', '+1', '1', 'Medium', '', '½', '$400', 'Armor piercing.', S),
 
   // ---------- Rifles ----------
   W('Rifles', 'Armat M41A Pulse Rifle', '+2', '2', 'S/L', '3', '1', '$1,200', 'Armor piercing, full auto, grenade launcher (U1).'),
