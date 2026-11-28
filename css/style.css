@@ -600,3 +600,6 @@ h4 small { font-weight: 400; color: var(--muted); font-size: .75rem; margin-left
 .ba7-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
 .ba7-ref summary { cursor: pointer; font-weight: 700; }
 .ba7-ref p { font-size: .85rem; }
+.ba7-sdice { margin: 6px 0; }
+.ba7-sdice .die { width: 30px; height: 30px; font-size: .9rem; }
+.ba7-sight { margin-top: 6px; color: var(--ba7); border-color: var(--ba7); }

@@ -81,3 +81,24 @@ test('Ausreißer 3: Stress −2; strongestRolls rechnet BA-7 ein', () => {
   const s = pc({ attributes: { strength: 4, agility: 2, wits: 2, empathy: 2 }, ba7: { pegel: 2 } });
   assert.equal(strongestRolls(s, 1)[0].dice, 6);
 });
+
+import { rollSight, resetBa7, clearLog, sightPool } from '../js/ba7rules.js';
+
+test('Zweites Gesicht: Pool, falsche Antwort, ab der 2. Frage Wahnwurf fällig; Zurücksetzen', () => {
+  const c = pc({ stress: 1, ba7: { pegel: 2, typ: 1 } });
+  assert.deepEqual(sightPool(c), { base: 7, stress: 1 });
+  const r = rollSight(c, fixed(6, 6, 2, 2, 2, 2, 2, 1));
+  assert.equal(r.dice.filter((x) => x.value === 6).length, 2);
+  assert.equal(r.falsch, true);
+  assert.equal(c.ba7.wahnDue, false);
+  rollSight(c, fixed(2));
+  assert.equal(c.ba7.wahnDue, true);
+  rollWahn(c, { frage: true }, fixed(1));
+  assert.equal(c.ba7.wahnDue, false);
+  clearLog(c);
+  assert.equal(c.ba7.log.length, 0);
+  resetBa7(c);
+  assert.equal(c.ba7.pegel, 0);
+  assert.equal(c.ba7.typ, null);
+  assert.equal(c.ba7.questions, 0);
+});

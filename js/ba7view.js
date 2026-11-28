@@ -3,7 +3,7 @@ import * as store from './store.js';
 import { esc, render, toast } from './app.js';
 import {
   ba7Of, bodyBonus, typLabel, wahnMods, setPegel, addRoll, decay, setIntakes, rollTyp, rollWahn,
-  rollAusreisser, rollKontrollverlust, WAHN_TABLE, AUSREISSER, KONTROLLVERLUST, TYP_TABLE,
+  rollAusreisser, rollKontrollverlust, rollSight, sightPool, clearLog, resetBa7, WAHN_TABLE, AUSREISSER, KONTROLLVERLUST, TYP_TABLE,
 } from './ba7rules.js';
 
 const opts = { gnaedig: null, frage: false }; // Bildschirm-Optionen, nicht gespeichert
@@ -34,11 +34,12 @@ const stepper = (act, value, label, id, extra = '') => `
   </div>`;
 
 function resultCard(e) {
-  if (!e || !['wahn', 'ausreisser', 'kv', 'typ'].includes(e.kind)) return '';
-  const bad = e.kind === 'kv' || ['entgrenzung', 'kontrollverlust', 'gewissheit'].includes(e.result) || (e.kind === 'ausreisser' && e.roll === 6);
+  if (!e || !['wahn', 'ausreisser', 'kv', 'typ', 'sight'].includes(e.kind)) return '';
+  const bad = e.kind === 'kv' || e.falsch || ['entgrenzung', 'kontrollverlust', 'gewissheit'].includes(e.result) || (e.kind === 'ausreisser' && e.roll === 6);
   return `<div class="card ba7-result ${bad ? 'bad' : ''} ${e.ausreisser ? 'outlier' : ''}">
     <div class="ba7-res-text">${esc(e.text)}</div>
     ${e.label ? `<h3>${esc(e.label)}</h3>` : ''}
+    ${e.dice ? `<div class="dice ba7-sdice">${e.dice.map((x) => `<span class="die ${x.type} ${x.value === 6 ? 'success' : ''} ${x.type === 'stress' && x.value === 1 ? 'bane' : ''}">${x.value === 6 ? '✦' : x.type === 'stress' && x.value === 1 ? '☣' : x.value}</span>`).join('')}</div>` : ''}
     ${e.effect ? `<p>${esc(e.effect)}</p>` : ''}
     ${(e.notes || []).map((n) => `<p class="${/Ausreißer/.test(n) ? 'ba7-red' : 'hint'}">${esc(n)}</p>`).join('')}
   </div>`;
@@ -49,12 +50,14 @@ export function ba7View(id) {
   if (!c || c.type !== 'PC') return '<p class="empty">BA-7 gibt es nur für PCs.</p>';
   const b = ba7Of(c);
   if (opts.gnaedig === null || opts.for !== id) { opts.gnaedig = !b.firstDone; opts.frage = false; opts.for = id; }
+  if (b.wahnDue) { opts.frage = true; opts.gnaedig = false; }
   const mods = wahnMods(c);
   const modSum = mods.reduce((s, m) => s + m.value, 0);
   const ritusOff = b.ritus && c.stress > 2;
   const alerts = [
     b.klDue ? `<div class="ba7-alert">⚠ Kontrollverlust fällig (${esc(b.klDue)}) <button class="btn btn-small" data-act="ba7-kv" data-id="${id}">Jetzt würfeln</button></div>` : '',
     b.ausreisserDue ? `<div class="ba7-alert">⚠ Ausreißer: Der W6 des Wahnwurfs zeigte eine 6 <button class="btn btn-small" data-act="ba7-aus" data-id="${id}">Jetzt würfeln</button></div>` : '',
+    b.wahnDue ? `<div class="ba7-alert">⚠ Wahnwurf nach der ${b.questions}. Frage fällig <button class="btn btn-small" data-act="ba7-wahn" data-id="${id}">Jetzt würfeln</button></div>` : '',
     b.panicDue ? `<div class="ba7-alert">⚠ Entgrenzung: sofort Panikwurf <button class="btn btn-small" data-act="ba7-panic" data-id="${id}">Panic Roll</button></div>` : '',
   ].join('');
   const states = [
@@ -110,15 +113,23 @@ export function ba7View(id) {
       <button class="btn ${b.ausreisserDue ? 'btn-danger' : ''}" data-act="ba7-aus" data-id="${id}">Ausreißer</button>
       <button class="btn ${b.klDue ? 'btn-danger' : ''}" data-act="ba7-kv" data-id="${id}">Kontrollverlust</button>
     </div>
-    ${b.pegel ? `<div class="card"><b>Zweites Gesicht</b><p class="hint">Langsame Aktion, ab Pegel 1. Die GM würfelt verdeckt Empathy + Pegel + Typ = <b>${Math.max(1, c.attributes.empathy + b.pegel + (b.typ || 0))} Base Dice</b> plus ${c.stress} Stress Dice. 0: Rauschen · 1: Gefühl · 2: Gedanke/Erinnerung · 3+: Unwissbares. Eine 1 auf einem Stresswürfel: Die Antwort ist falsch. Ab der zweiten Frage je ein Wahnwurf.</p></div>` : ''}
-    ${log ? `<div class="card"><h4>Verlauf</h4><ul class="time-log ba7-log">${log}</ul></div>` : ''}
+    <div class="card">
+      <div class="ba7-row"><b>Zweites Gesicht</b>${b.pegel ? `<span class="ba7-formula">${sightPool(c).base} + ${c.stress}☣</span>` : ''}</div>
+      ${b.pegel ? `<p class="hint">Langsame Aktion: eine sichtbare oder vertraute Person nennen und eine Frage stellen. Pool: Empathy ${c.attributes.empathy} + Pegel ${b.pegel} + Typ ${signed(b.typ || 0)} = ${sightPool(c).base} Base Dice, dazu ${c.stress} Stress Dice. Kein Push. Fragen in dieser Wirkung bisher: ${b.questions || 0}.</p>
+      <button class="btn wide ba7-sight" data-act="ba7-sight" data-id="${id}">Zweites Gesicht würfeln</button>`
+      : '<p class="hint">Erst ab Pegel 1.</p>'}
+    </div>
+    ${log ? `<div class="card"><div class="ba7-row"><h4>Verlauf</h4><button class="btn btn-small" data-act="ba7-clearlog" data-id="${id}">Leeren</button></div><ul class="time-log ba7-log">${log}</ul></div>` : ''}
     <details class="card ba7-ref"><summary>Tabellen</summary>
       <h4>Typ (3W6 + EMP − 3)</h4><p>${TYP_TABLE.map((t, i) => `${i ? `${TYP_TABLE[i - 1].max + 1}${t.max < 99 ? `–${t.max}` : '+'}` : `bis ${t.max}`}: ${t.label} ${signed(t.value)}`).join(' · ')}</p>
       <h4>Wahnwurf</h4><p>${WAHN_TABLE.map((w, i) => `<b>${i ? `${WAHN_TABLE[i - 1].max + 1}${w.max < 99 ? `–${w.max}` : '+'}` : `bis ${w.max}`} ${w.label}</b>: ${esc(w.effect)}`).join('<br>')}</p>
       <h4>Ausreißer (W6)</h4><p>${AUSREISSER.map((a, i) => `<b>${i + 1} ${a.label}</b>: ${esc(a.effect)}`).join('<br>')}</p>
       <h4>Kontrollverlust (W6)</h4><p>${KONTROLLVERLUST.map((k, i) => `<b>${i + 1} ${k.label}</b>: ${esc(k.effect(() => (i === 2 ? 'W6' : 'W3')))}`).join('<br>')}</p>
+      <p class="hint">Zweites Gesicht: 0 Erfolge Rauschen · 1 Gefühl · 2 Gedanke/Erinnerung · 3+ Unwissbares. Eine 1 auf einem Stresswürfel: Antwort falsch.</p>
       <p class="hint">Fällig bei Pegel über 6, Wahnwurf 13+ und ab der dritten Einnahme pro Shift. Nachhall bei Pegel 0: Stress +1; Höchststand 4+: −1 STR/AGI bis Stretch Ruhe. Ritus: ein Tropfen je Auge (Pegel +2), einmal pro Shift, nur ruhig und begleitet.</p>
-    </details>`;
+    </details>
+    <button class="btn btn-danger wide" data-act="ba7-reset" data-id="${id}">BA-7 komplett zurücksetzen</button>
+    <p class="hint">Setzt Pegel, Einnahmen, Typ, Ritus, Hinweise und Verlauf auf null, als wäre nie BA-7 genommen worden. Stress und Health bleiben, wie sie sind.</p>`;
 }
 
 function apply(id, fn) {
@@ -147,10 +158,19 @@ export function ba7Action(act, el, quickPanic) {
     case 'ba7-wahn': {
       apply(id, (x) => rollWahn(x, { gnaedig: opts.gnaedig, frage: opts.frage }));
       opts.gnaedig = false;
+      opts.frage = false;
       render();
       navigator.vibrate?.(60);
       break;
     }
+    case 'ba7-sight': apply(id, (x) => rollSight(x)); navigator.vibrate?.(40); break;
+    case 'ba7-clearlog': apply(id, (x) => clearLog(x)); break;
+    case 'ba7-reset':
+      if (!confirm('BA-7 für diesen Charakter komplett zurücksetzen?')) return true;
+      apply(id, (x) => resetBa7(x));
+      opts.gnaedig = null;
+      toast('BA-7 zurückgesetzt');
+      break;
     case 'ba7-aus': apply(id, (x) => rollAusreisser(x)); break;
     case 'ba7-kv': apply(id, (x) => rollKontrollverlust(x)); navigator.vibrate?.([100, 50, 100]); break;
     case 'ba7-rest': apply(id, (x) => { x.ba7 = { ...ba7Of(x), nachhall: false }; return null; }); toast('Nachhall beendet'); break;

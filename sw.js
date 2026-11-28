@@ -1,6 +1,6 @@
 // Service Worker: App offline verfügbar machen.
 // Strategie: erst Netz (damit Updates sofort ankommen), bei Offline aus dem Cache.
-const CACHE = 'alien-crew-v17';
+const CACHE = 'alien-crew-v18';
 const ASSETS = [
   './',
   './index.html',

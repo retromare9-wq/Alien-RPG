@@ -9,7 +9,7 @@ const clampStress = (v) => Math.min(MAX_STRESS, Math.max(0, v));
 export const ba7Default = () => ({
   pegel: 0, max: 0, intakes: 0, ritus: false, typ: null, typRoll: null, firstDone: false,
   klDue: '', ausreisserDue: false, panicDue: false, gewissheit: false, vorahnung: false, nachhall: false,
-  last: null, log: [],
+  questions: 0, wahnDue: false, last: null, log: [],
 });
 
 export const ba7Of = (c) => ({ ...ba7Default(), ...(c.ba7 || {}) });
@@ -95,6 +95,8 @@ export function setPegel(c, value, why = '') {
     b.max = 0;
     b.gewissheit = false;
     b.vorahnung = false;
+    b.questions = 0;
+    b.wahnDue = false;
   }
   c.ba7 = b;
   return log(b, 'pegel', `${why || 'Pegel'}: ${before} → ${v}`, { notes });
@@ -171,6 +173,7 @@ export function rollWahn(c, { gnaedig = false, frage = false } = {}, rng = Math.
   if (res.key === 'kontrollverlust') b.klDue = 'Wahnwurf 13+';
   if (die === 6) { b.ausreisserDue = true; notes.push('W6 zeigt 6: Ausreißer!'); }
   if (!frage) b.firstDone = true;
+  if (frage) b.wahnDue = false;
   return log(b, 'wahn', `Wahnwurf: W6 ${die} + ${mods.map((m) => `${m.value >= 0 ? m.value : `(${m.value})`} ${m.label}`).join(' + ')} = ${total} → ${res.label}`,
     { die, total, result: res.key, label: res.label, effect: res.effect, notes, ausreisser: die === 6 });
 }
@@ -195,4 +198,52 @@ export function rollKontrollverlust(c, rng = Math.random) {
   b.klDue = '';
   c.ba7 = b;
   return log(b, 'kv', `Kontrollverlust: W6 ${r} → ${k.label}`, { label: k.label, effect, roll: r });
+}
+
+// ---------- Zweites Gesicht ----------
+
+export const SIGHT_TABLE = [
+  'Nur Rauschen.',
+  'Ein Gefühl („Er hat Angst vor dir.“).',
+  'Ein Gedanke oder eine Erinnerung.',
+  'Etwas, das man nicht wissen kann (Fernes, Kommendes).',
+];
+
+export const sightPool = (c) => {
+  const b = ba7Of(c);
+  return { base: Math.max(1, (c.attributes?.empathy || 0) + b.pegel + (b.typ || 0)), stress: c.stress || 0 };
+};
+
+// Die GM würfelt verdeckt: Empathy + Pegel + Typ, dazu die Stresswürfel. Kein Push.
+export function rollSight(c, rng = Math.random) {
+  const b = ba7Of(c);
+  c.ba7 = b;
+  const { base, stress } = sightPool(c);
+  const dice = [
+    ...Array.from({ length: base }, () => ({ type: 'base', value: d(6, rng) })),
+    ...Array.from({ length: stress }, () => ({ type: 'stress', value: d(6, rng) })),
+  ];
+  const succ = dice.filter((x) => x.value === 6).length;
+  const fals = dice.some((x) => x.type === 'stress' && x.value === 1);
+  b.questions = (b.questions || 0) + 1;
+  const notes = [];
+  if (fals) notes.push(succ ? 'Ein Stresswürfel zeigt eine 1: Die Antwort ist FALSCH – eine Projektion der eigenen Angst oder Agenda, im selben Tonfall erzählt.' : 'Ein Stresswürfel zeigt eine 1: Die Angst färbt das Rauschen.');
+  if (b.questions >= 2) { b.wahnDue = true; notes.push(`${b.questions}. Frage in dieser Wirkung: Nach der Antwort ein Wahnwurf (Klarheit senkt keinen Stress).`); }
+  else notes.push('Die erste Frage pro Wirkung ist frei.');
+  if (b.pegel >= 3) notes.push('Ab Pegel 3 darf die GM auch ungefragt Eindrücke zustecken.');
+  return log(b, 'sight', `Zweites Gesicht (${b.questions}. Frage): ${base} Base + ${stress} Stress Dice → ${succ} Erfolg${succ === 1 ? '' : 'e'}${fals ? ', Stress-1' : ''}`,
+    { label: `${Math.min(succ, 3)}${succ >= 3 ? '+' : ''} Erfolg${succ === 1 ? '' : 'e'}${fals ? ' · falsch' : ''}`, effect: SIGHT_TABLE[Math.min(succ, 3)], dice, notes, falsch: fals });
+}
+
+export function clearLog(c) {
+  const b = ba7Of(c);
+  b.log = [];
+  b.last = null;
+  c.ba7 = b;
+  return null;
+}
+
+export function resetBa7(c) {
+  c.ba7 = ba7Default();
+  return null;
 }
